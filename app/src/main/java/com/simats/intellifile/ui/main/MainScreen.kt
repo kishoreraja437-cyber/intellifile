@@ -185,6 +185,7 @@ import com.simats.intellifile.ui.theme.ThemeSettingsScreen
 
 import com.simats.intellifile.ui.storage.PhoneStorageScreen
 import com.simats.intellifile.ui.duplicate.DuplicateFilesScreen
+import com.simats.intellifile.ui.viewer.DocumentDownloadHelper
 import com.simats.intellifile.ui.viewer.DocumentViewerScreen
 import com.simats.intellifile.ui.viewer.ppt.PPTViewerScreen
 
@@ -622,7 +623,16 @@ fun MainScreen(
                                         selectedDetailFile = null
                                     }
                                 },
-                                onShareClick = { isShareOpen = true }
+                                onShareClick = {
+                                    selectedDetailFile?.let { f ->
+                                        DocumentDownloadHelper.shareDocumentWithSystem(
+                                            context = context,
+                                            fileName = f.fileName,
+                                            fileUriString = f.uriString,
+                                            filePath = f.path
+                                        )
+                                    }
+                                }
                             )
                         } else {
                             DocumentViewerScreen(
@@ -638,7 +648,16 @@ fun MainScreen(
                                         selectedDetailFile = null
                                     }
                                 },
-                                onShareClick = { isShareOpen = true },
+                                onShareClick = {
+                                    selectedDetailFile?.let { f ->
+                                        DocumentDownloadHelper.shareDocumentWithSystem(
+                                            context = context,
+                                            fileName = f.fileName,
+                                            fileUriString = f.uriString,
+                                            filePath = f.path
+                                        )
+                                    }
+                                },
                                 onMoreClick = { isShareOpen = true },
                                 onSetPriorityClick = {
                                     isDocumentViewerOpen = false

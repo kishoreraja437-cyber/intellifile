@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.ui.platform.LocalConfiguration
 import com.simats.intellifile.data.local.LocalFileDatabaseHelper
 import com.simats.intellifile.ui.viewer.DocumentInfoSection
+import com.simats.intellifile.ui.viewer.DocumentDownloadHelper
+import com.simats.intellifile.ui.viewer.DownloadResult
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.Dispatchers
@@ -176,36 +178,39 @@ fun PPTViewerScreen(
         }
     }
 
-    val effectiveShareClick: () -> Unit = onShareClick ?: {
-        try {
-            val shareUri = if (fileUriString.isNotBlank()) {
-                Uri.parse(fileUriString)
-            } else if (filePath.isNotBlank()) {
-                val f = java.io.File(filePath)
-                androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    f
-                )
-            } else null
+    // Download and Share states
+    var isDownloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf<Float?>(null) }
+    var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }
 
-            if (shareUri != null) {
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = if (fileName.endsWith(".ppt", ignoreCase = true)) {
-                        "application/vnd.ms-powerpoint"
-                    } else {
-                        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    val handleDownload: () -> Unit = {
+        if (!isDownloading) {
+            isDownloading = true
+            downloadProgress = null
+            coroutineScope.launch {
+                val result = DocumentDownloadHelper.downloadDocument(
+                    context = context,
+                    fileName = fileName,
+                    fileUriString = fileUriString,
+                    filePath = filePath,
+                    effectiveFormat = "PPTX",
+                    onProgress = { prog ->
+                        downloadProgress = prog
                     }
-                    putExtra(Intent.EXTRA_STREAM, shareUri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(Intent.createChooser(intent, "Share $fileName"))
-            } else {
-                Toast.makeText(context, "Cannot share presentation file", Toast.LENGTH_SHORT).show()
+                )
+                isDownloading = false
+                downloadResult = result
             }
-        } catch (e: Exception) {
-            Toast.makeText(context, "Failed to share: ${e.message}", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    val handleShare: () -> Unit = {
+        DocumentDownloadHelper.shareDocumentWithSystem(
+            context = context,
+            fileName = fileName,
+            fileUriString = fileUriString,
+            filePath = filePath
+        )
     }
 
     Scaffold(
@@ -251,7 +256,9 @@ fun PPTViewerScreen(
                     onToggleThumbnails = { viewModel.toggleThumbnailsDrawer() },
                     onToggleOrientation = toggleOrientation,
                     onToggleFullscreen = { viewModel.toggleFullscreen() },
-                    onShareClick = effectiveShareClick
+                    onDownloadClick = handleDownload,
+                    isDownloading = isDownloading,
+                    onShareClick = handleShare
                 )
             }
         },
@@ -386,6 +393,40 @@ fun PPTViewerScreen(
                     onDismiss = { viewModel.setShowJumpDialog(false) }
                 )
             }
+
+            // Download Feedback Dialogs
+            if (isDownloading) {
+                DocumentDownloadHelper.DownloadProgressDialog(
+                    fileName = fileName,
+                    progress = downloadProgress
+                )
+            }
+
+            downloadResult?.let { res ->
+                if (res.success) {
+                    DocumentDownloadHelper.DownloadSuccessDialog(
+                        fileName = res.fileName,
+                        location = res.location,
+                        onOpenFile = {
+                            res.uri?.let { uri ->
+                                DocumentDownloadHelper.openDownloadedDocument(
+                                    context = context,
+                                    uri = uri,
+                                    mimeType = res.mimeType,
+                                    fileName = res.fileName
+                                )
+                            }
+                            downloadResult = null
+                        },
+                        onDismiss = { downloadResult = null }
+                    )
+                } else {
+                    DocumentDownloadHelper.DownloadErrorDialog(
+                        errorMessage = res.errorMessage ?: "Failed to download presentation.",
+                        onDismiss = { downloadResult = null }
+                    )
+                }
+            }
         }
     }
 }
@@ -416,6 +457,8 @@ private fun PPTViewerTopBar(
     onToggleThumbnails: () -> Unit,
     onToggleOrientation: () -> Unit,
     onToggleFullscreen: () -> Unit,
+    onDownloadClick: () -> Unit = {},
+    isDownloading: Boolean = false,
     onShareClick: () -> Unit
 ) {
     Surface(
@@ -502,6 +545,27 @@ private fun PPTViewerTopBar(
                                 tint = if (isLandscape) DuskyAqua else DarkOceanTeal,
                                 modifier = Modifier.size(20.dp)
                             )
+                        }
+
+                        IconButton(
+                            onClick = onDownloadClick,
+                            enabled = !isDownloading,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            if (isDownloading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = DuskyAqua
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Download",
+                                    tint = DarkOceanTeal,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
 
                         IconButton(onClick = onShareClick, modifier = Modifier.size(36.dp)) {
@@ -592,6 +656,27 @@ private fun PPTViewerTopBar(
                                     tint = if (isLandscape) DuskyAqua else DarkOceanTeal,
                                     modifier = Modifier.size(20.dp)
                                 )
+                            }
+
+                            IconButton(
+                                onClick = onDownloadClick,
+                                enabled = !isDownloading,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                if (isDownloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = DuskyAqua
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = "Download",
+                                        tint = DarkOceanTeal,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
 
                             IconButton(onClick = onShareClick, modifier = Modifier.size(36.dp)) {

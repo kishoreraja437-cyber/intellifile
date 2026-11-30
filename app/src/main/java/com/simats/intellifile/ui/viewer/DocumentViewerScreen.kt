@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.TableChart
 import android.app.Activity
@@ -266,6 +267,41 @@ fun DocumentViewerScreen(
     var pageBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
+
+    // Download and Share states
+    var isDownloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf<Float?>(null) }
+    var downloadResult by remember { mutableStateOf<DownloadResult?>(null) }
+
+    val handleDownload: () -> Unit = {
+        if (!isDownloading) {
+            isDownloading = true
+            downloadProgress = null
+            coroutineScope.launch {
+                val result = DocumentDownloadHelper.downloadDocument(
+                    context = context,
+                    fileName = fileName,
+                    fileUriString = fileUriString,
+                    filePath = filePath,
+                    effectiveFormat = effectiveFormat,
+                    onProgress = { prog ->
+                        downloadProgress = prog
+                    }
+                )
+                isDownloading = false
+                downloadResult = result
+            }
+        }
+    }
+
+    val handleShare: () -> Unit = {
+        DocumentDownloadHelper.shareDocumentWithSystem(
+            context = context,
+            fileName = fileName,
+            fileUriString = fileUriString,
+            filePath = filePath
+        )
+    }
 
     // Password Protected PDF state
     var showPasswordDialog by remember { mutableStateOf(false) }
@@ -1215,7 +1251,28 @@ fun DocumentViewerScreen(
                                     )
                                 }
 
-                                IconButton(onClick = onShareClick, modifier = Modifier.size(36.dp)) {
+                                IconButton(
+                                    onClick = handleDownload,
+                                    enabled = !isDownloading,
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    if (isDownloading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = Color(0xFF55A9AF)
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = "Download File",
+                                            tint = Color(0xFF111827),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                IconButton(onClick = handleShare, modifier = Modifier.size(36.dp)) {
                                     Icon(
                                         imageVector = Icons.Default.Share,
                                         contentDescription = "Share",
@@ -1341,7 +1398,28 @@ fun DocumentViewerScreen(
                                         )
                                     }
 
-                                    IconButton(onClick = onShareClick, modifier = Modifier.size(36.dp)) {
+                                    IconButton(
+                                        onClick = handleDownload,
+                                        enabled = !isDownloading,
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        if (isDownloading) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(18.dp),
+                                                strokeWidth = 2.dp,
+                                                color = Color(0xFF55A9AF)
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Download,
+                                                contentDescription = "Download File",
+                                                tint = Color(0xFF111827),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+
+                                    IconButton(onClick = handleShare, modifier = Modifier.size(36.dp)) {
                                         Icon(
                                             imageVector = Icons.Default.Share,
                                             contentDescription = "Share",
@@ -1992,10 +2070,43 @@ fun DocumentViewerScreen(
                             } else {
                                 onThumbnailClick()
                             }
-                        },
-                        onShareClick = onShareClick
+                        }
                     )
                 }
+            }
+        }
+
+        // Download Feedback Dialogs
+        if (isDownloading) {
+            DocumentDownloadHelper.DownloadProgressDialog(
+                fileName = fileName,
+                progress = downloadProgress
+            )
+        }
+
+        downloadResult?.let { res ->
+            if (res.success) {
+                DocumentDownloadHelper.DownloadSuccessDialog(
+                    fileName = res.fileName,
+                    location = res.location,
+                    onOpenFile = {
+                        res.uri?.let { uri ->
+                            DocumentDownloadHelper.openDownloadedDocument(
+                                context = context,
+                                uri = uri,
+                                mimeType = res.mimeType,
+                                fileName = res.fileName
+                            )
+                        }
+                        downloadResult = null
+                    },
+                    onDismiss = { downloadResult = null }
+                )
+            } else {
+                DocumentDownloadHelper.DownloadErrorDialog(
+                    errorMessage = res.errorMessage ?: "Failed to download document.",
+                    onDismiss = { downloadResult = null }
+                )
             }
         }
 
@@ -5299,7 +5410,7 @@ private fun PlainTextViewer(
 @Composable
 fun DocumentBottomActionBar(
     onThumbnailClick: () -> Unit,
-    onShareClick: () -> Unit,
+    onShareClick: () -> Unit = {},
     isSaved: Boolean = false,
     onSaveClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
@@ -5320,7 +5431,7 @@ fun DocumentBottomActionBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp, vertical = if (isLandscape) 4.dp else 10.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -5339,28 +5450,6 @@ fun DocumentBottomActionBar(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Jump",
-                    fontSize = 11.sp,
-                    color = Color(0xFF6B7280),
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onShareClick() }
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = "Share",
-                    tint = Color(0xFF374151),
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Share",
                     fontSize = 11.sp,
                     color = Color(0xFF6B7280),
                     fontWeight = FontWeight.Medium
