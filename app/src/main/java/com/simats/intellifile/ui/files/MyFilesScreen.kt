@@ -1254,36 +1254,42 @@ fun MyFilesScreen(
                     } else {
                         // Total Files Card with Real Document Count
                         item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(Color.White)
-                                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(1.5.dp, Color(0xFF55A9AF)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
-                                Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = "Total Documents",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF111827)
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "$totalPrioritized prioritized · $unprioritizedCount unassigned",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF6B7280)
+                                        )
+                                    }
+
                                     Text(
-                                        text = "Total Documents",
-                                        fontSize = 16.sp,
+                                        text = totalFiles.toString(),
+                                        fontSize = 24.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF111827)
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "$totalPrioritized prioritized · $unprioritizedCount unassigned",
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF6B7280)
-                                    )
                                 }
-
-                                Text(
-                                    text = totalFiles.toString(),
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF111827)
-                                )
                             }
                         }
 
