@@ -1497,6 +1497,7 @@ fun UpcomingRemindersSection(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.5.dp, primaryColor),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
