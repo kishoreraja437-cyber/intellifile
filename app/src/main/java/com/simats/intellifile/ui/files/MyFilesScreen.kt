@@ -1,6 +1,7 @@
 package com.simats.intellifile.ui.files
 
 import android.net.Uri
+import com.simats.intellifile.data.manager.SmartReminderManager
 import com.simats.intellifile.ui.common.AnimatedMicrophoneButton
 import com.simats.intellifile.ui.common.AnimatedRefreshButton
 import com.simats.intellifile.ui.common.FilesLoadingCard
@@ -352,6 +353,28 @@ fun MyFilesScreen(
                         uploadProgressMessage = "AI Insight Ready for: $fileName"
                         dbHelper.setVaultStatus(uri.toString(), fileName, true, uploadedDoc.id)
                         successCount++
+
+                        // Automatically scan uploaded IntelliSpace document for deadlines & schedule reminders
+                        coroutineScope.launch(Dispatchers.IO) {
+                            try {
+                                val detected = SmartReminderManager.analyzeAndScheduleIntelliSpaceDocument(
+                                    context = context,
+                                    uriString = uri.toString(),
+                                    filePath = "",
+                                    fileName = fileName,
+                                    vaultDocId = uploadedDoc.id
+                                )
+                                if (detected.isNotEmpty()) {
+                                    withContext(Dispatchers.Main) {
+                                        Toast.makeText(
+                                            context,
+                                            "Smart AI detected ${detected.size} deadline(s) in $fileName!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            } catch (_: Exception) {}
+                        }
                     }.onFailure { ex ->
                         lastError = ex.message
                     }

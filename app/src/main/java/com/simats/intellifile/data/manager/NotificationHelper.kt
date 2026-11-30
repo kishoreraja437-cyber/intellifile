@@ -59,6 +59,9 @@ object NotificationHelper {
             ).apply {
                 description = "Reminders for document deadlines and scheduled milestones."
                 enableVibration(true)
+                vibrationPattern = longArrayOf(0, 350, 200, 350)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setShowBadge(true)
                 setSound(defaultSoundUri, audioAttributes)
             }
 

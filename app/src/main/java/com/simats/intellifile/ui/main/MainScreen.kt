@@ -3,6 +3,7 @@ package com.simats.intellifile.ui.main
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
+import com.simats.intellifile.ui.reminders.ReminderDashboardScreen
 
 import androidx.compose.animation.AnimatedContent
 
@@ -291,6 +292,16 @@ fun MainScreen(
 
     var isDuplicateDetectiveOpen by remember { mutableStateOf(false) }
 
+    var isReminderDashboardOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val act = context as? Activity
+        if (act?.intent?.getStringExtra("navigate_to") == "reminder_dashboard") {
+            isReminderDashboardOpen = true
+            act.intent.removeExtra("navigate_to")
+        }
+    }
+
 
 
     val tabBackStack = remember { mutableStateListOf(BottomNavItem.HOME) }
@@ -323,6 +334,7 @@ fun MainScreen(
         isFeedbackSuccessOpen = false
         isPhoneStorageOpen = false
         isDuplicateDetectiveOpen = false
+        isReminderDashboardOpen = false
     }
 
     fun handleGoBack() {
@@ -335,6 +347,7 @@ fun MainScreen(
                 isDocumentViewerOpen = false
                 selectedDetailFile = null
             }
+            isReminderDashboardOpen -> isReminderDashboardOpen = false
             isDuplicateDetectiveOpen -> isDuplicateDetectiveOpen = false
             isPhoneStorageOpen -> isPhoneStorageOpen = false
             zipToExtract != null -> zipToExtract = null
@@ -371,7 +384,7 @@ fun MainScreen(
             isDocumentViewerOpen || isFileSavedSuccessOpen || isShareOpen || isFilePermissionsOpen ||
             isNotificationsOpen || isAppLockSettingsOpen || isThemeOpen || isAboutOpen ||
             isHelpSupportOpen || isContactSupportOpen || isContactSuccessOpen ||
-            isFeedbackOpen || isFeedbackSuccessOpen || isDuplicateDetectiveOpen || isPhoneStorageOpen
+            isFeedbackOpen || isFeedbackSuccessOpen || isDuplicateDetectiveOpen || isPhoneStorageOpen || isReminderDashboardOpen
 
     // System Back Press Handler
     BackHandler(
@@ -416,6 +429,8 @@ fun MainScreen(
             isDuplicateDetectiveOpen -> "duplicate_detective"
 
             isPhoneStorageOpen -> "phone_storage"
+
+            isReminderDashboardOpen -> "reminder_dashboard"
 
             isFeedbackSuccessOpen -> "feedback_success"
 
@@ -494,6 +509,24 @@ fun MainScreen(
 
                     "duplicate_detective" -> DuplicateFilesScreen(
                         onBackClick = { isDuplicateDetectiveOpen = false }
+                    )
+
+                    "reminder_dashboard" -> ReminderDashboardScreen(
+                        onBackClick = { isReminderDashboardOpen = false },
+                        onOpenFile = { fileName, uriString, filePath ->
+                            val ext = fileName.substringAfterLast('.', "").uppercase()
+                            selectedDetailFile = FileDetailData(
+                                fileName = fileName,
+                                fileSize = "",
+                                fileType = "$ext Document",
+                                createdDate = "",
+                                modifiedDate = "",
+                                path = filePath,
+                                uriString = uriString,
+                                iconResId = LocalFileManager.resolveIconResId(LocalFileManager.resolveFormat(fileName, null))
+                            )
+                            isDocumentViewerOpen = true
+                        }
                     )
 
                     "phone_storage" -> PhoneStorageScreen(
@@ -1039,7 +1072,24 @@ fun MainScreen(
                                                             savedFilterVersion++
                                                             navigateToTab(BottomNavItem.SAVED)
                                                         },
-                                                        onMicClick = { isVoiceAssistantOpen = true }
+                                                        onMicClick = { isVoiceAssistantOpen = true },
+                                                        onOpenRemindersDashboard = {
+                                                            isReminderDashboardOpen = true
+                                                        },
+                                                        onOpenFileFromReminder = { fileName, uriString, filePath ->
+                                                            val ext = fileName.substringAfterLast('.', "").uppercase()
+                                                            selectedDetailFile = FileDetailData(
+                                                                fileName = fileName,
+                                                                fileSize = "",
+                                                                fileType = "$ext Document",
+                                                                createdDate = "",
+                                                                modifiedDate = "",
+                                                                path = filePath,
+                                                                uriString = uriString,
+                                                                iconResId = LocalFileManager.resolveIconResId(LocalFileManager.resolveFormat(fileName, null))
+                                                            )
+                                                            isDocumentViewerOpen = true
+                                                        }
                                                     )
 
                                                     BottomNavItem.AI -> AiScreen(

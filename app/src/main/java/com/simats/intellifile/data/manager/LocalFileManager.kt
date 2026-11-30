@@ -383,6 +383,13 @@ object LocalFileManager {
     }
 
     /**
+     * Resolves matching drawable icon resource ID directly from filename.
+     */
+    fun getFileIconResId(fileName: String): Int {
+        return resolveIconResId(resolveFormat(fileName, null))
+    }
+
+    /**
      * Resolves standard MIME type for document extensions.
      */
     fun resolveMimeType(fileName: String): String {

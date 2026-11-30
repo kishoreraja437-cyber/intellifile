@@ -8,6 +8,11 @@ import com.simats.intellifile.data.manager.LocalFileManager
 import com.simats.intellifile.ui.home.PriorityLevel
 import com.simats.intellifile.data.model.ExtractedFolderRecord
 import com.simats.intellifile.data.model.DocumentDto
+import com.simats.intellifile.data.model.SmartDeadlineItem
+import com.simats.intellifile.data.model.DeadlineCategory
+import com.simats.intellifile.data.model.ConfidenceLevel
+import com.simats.intellifile.data.model.ReminderStatus
+import com.simats.intellifile.data.model.ReminderFilter
 import java.io.File
 
 /**
@@ -39,7 +44,7 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABASE_NAME = "intellifile_local.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 5
 
         private const val TABLE_METADATA = "local_file_metadata"
         private const val COL_URI_OR_PATH = "uri_or_path"
@@ -66,6 +71,27 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         private const val COL_TOTAL_SUBFOLDERS = "total_subfolders"
         private const val COL_TOTAL_SIZE_BYTES = "total_size_bytes"
         private const val COL_EXTRACTED_DATE_MS = "extracted_date_ms"
+
+        // Smart Document Reminders Table
+        private const val TABLE_SMART_REMINDERS = "smart_document_reminders"
+        private const val COL_REMINDER_ID = "id"
+        private const val COL_REMINDER_VAULT_DOC_ID = "vault_doc_id"
+        private const val COL_REMINDER_DOC_NAME = "document_name"
+        private const val COL_REMINDER_FILE_PATH = "file_path"
+        private const val COL_REMINDER_FILE_URI = "file_uri"
+        private const val COL_REMINDER_DETECTED_MILLIS = "detected_date_millis"
+        private const val COL_REMINDER_DETECTED_STR = "detected_date_str"
+        private const val COL_REMINDER_PURPOSE = "purpose"
+        private const val COL_REMINDER_CATEGORY = "category"
+        private const val COL_REMINDER_SNIPPET = "snippet"
+        private const val COL_REMINDER_DESCRIPTION = "description"
+        private const val COL_REMINDER_NOTIFICATION_SCHEDULE = "notification_schedule"
+        private const val COL_REMINDER_PAGE_SLIDE = "page_or_slide"
+        private const val COL_REMINDER_CONFIDENCE = "confidence"
+        private const val COL_REMINDER_STATUS = "status"
+        private const val COL_REMINDER_REMIND_AT = "remind_at_millis"
+        private const val COL_REMINDER_IS_COMPLETED = "is_completed"
+        private const val COL_REMINDER_CREATED_AT = "created_at"
 
         @Volatile
         private var instance: LocalFileDatabaseHelper? = null
@@ -97,6 +123,13 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         """.trimIndent()
         db.execSQL(createQuery)
         createExtractedFoldersTable(db)
+        createSmartRemindersTable(db)
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_DESCRIPTION TEXT DEFAULT ''")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT '7,3,1,0'")
+        } catch (_: Exception) {}
     }
 
     private fun createExtractedFoldersTable(db: SQLiteDatabase) {
@@ -110,6 +143,34 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 $COL_TOTAL_SUBFOLDERS INTEGER NOT NULL DEFAULT 0,
                 $COL_TOTAL_SIZE_BYTES INTEGER NOT NULL DEFAULT 0,
                 $COL_EXTRACTED_DATE_MS INTEGER NOT NULL DEFAULT 0
+            )
+        """.trimIndent()
+        try {
+            db.execSQL(query)
+        } catch (_: Exception) {}
+    }
+
+    private fun createSmartRemindersTable(db: SQLiteDatabase) {
+        val query = """
+            CREATE TABLE IF NOT EXISTS $TABLE_SMART_REMINDERS (
+                $COL_REMINDER_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_REMINDER_VAULT_DOC_ID INTEGER,
+                $COL_REMINDER_DOC_NAME TEXT NOT NULL,
+                $COL_REMINDER_FILE_PATH TEXT DEFAULT '',
+                $COL_REMINDER_FILE_URI TEXT DEFAULT '',
+                $COL_REMINDER_DETECTED_MILLIS INTEGER NOT NULL,
+                $COL_REMINDER_DETECTED_STR TEXT NOT NULL,
+                $COL_REMINDER_PURPOSE TEXT NOT NULL,
+                $COL_REMINDER_CATEGORY TEXT NOT NULL,
+                $COL_REMINDER_SNIPPET TEXT DEFAULT '',
+                $COL_REMINDER_DESCRIPTION TEXT DEFAULT '',
+                $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT '7,3,1,0',
+                $COL_REMINDER_PAGE_SLIDE TEXT DEFAULT 'Page 1',
+                $COL_REMINDER_CONFIDENCE TEXT NOT NULL,
+                $COL_REMINDER_STATUS TEXT NOT NULL,
+                $COL_REMINDER_REMIND_AT INTEGER NOT NULL DEFAULT 0,
+                $COL_REMINDER_IS_COMPLETED INTEGER NOT NULL DEFAULT 0,
+                $COL_REMINDER_CREATED_AT INTEGER NOT NULL DEFAULT 0
             )
         """.trimIndent()
         try {
@@ -135,6 +196,9 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 4) {
             createExtractedFoldersTable(db)
         }
+        if (oldVersion < 5) {
+            createSmartRemindersTable(db)
+        }
     }
 
     override fun onOpen(db: SQLiteDatabase) {
@@ -152,6 +216,13 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE $TABLE_METADATA ADD COLUMN $COL_CONTENT_COUNT_VALUE TEXT DEFAULT NULL")
         } catch (_: Exception) {}
         createExtractedFoldersTable(db)
+        createSmartRemindersTable(db)
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_DESCRIPTION TEXT DEFAULT ''")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT '7,3,1,0'")
+        } catch (_: Exception) {}
     }
 
     /**
@@ -950,5 +1021,396 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
             e.printStackTrace()
             false
         }
+    }
+
+    // ==========================================
+    // Smart AI Deadline & Reminder Operations
+    // ==========================================
+
+    /**
+     * Inserts or updates a detected smart deadline in SQLite.
+     * Prevents duplicate reminders for the same document and date.
+     */
+    fun insertSmartReminder(item: SmartDeadlineItem): Long {
+        return try {
+            val db = writableDatabase
+            // Check for existing reminder
+            val checkCursor = db.query(
+                TABLE_SMART_REMINDERS,
+                arrayOf(COL_REMINDER_ID),
+                "$COL_REMINDER_DOC_NAME = ? AND $COL_REMINDER_DETECTED_STR = ? AND $COL_REMINDER_PURPOSE = ?",
+                arrayOf(item.documentName, item.detectedDateStr, item.purpose),
+                null, null, null
+            )
+            val existingId = checkCursor.use {
+                if (it.moveToFirst()) it.getLong(0) else null
+            }
+
+            val values = ContentValues().apply {
+                put(COL_REMINDER_VAULT_DOC_ID, item.vaultDocId)
+                put(COL_REMINDER_DOC_NAME, item.documentName)
+                put(COL_REMINDER_FILE_PATH, item.filePath)
+                put(COL_REMINDER_FILE_URI, item.fileUri)
+                put(COL_REMINDER_DETECTED_MILLIS, item.detectedDateMillis)
+                put(COL_REMINDER_DETECTED_STR, item.detectedDateStr)
+                put(COL_REMINDER_PURPOSE, item.purpose)
+                put(COL_REMINDER_CATEGORY, item.category.name)
+                put(COL_REMINDER_SNIPPET, item.snippet)
+                put(COL_REMINDER_DESCRIPTION, item.description)
+                put(COL_REMINDER_NOTIFICATION_SCHEDULE, item.notificationSchedule)
+                put(COL_REMINDER_PAGE_SLIDE, item.pageOrSlide)
+                put(COL_REMINDER_CONFIDENCE, item.confidence.name)
+                put(COL_REMINDER_STATUS, item.status.name)
+                put(COL_REMINDER_REMIND_AT, item.remindAtMillis)
+                put(COL_REMINDER_IS_COMPLETED, if (item.isCompleted) 1 else 0)
+                put(COL_REMINDER_CREATED_AT, item.createdAt)
+            }
+
+            if (existingId != null && existingId > 0) {
+                db.update(
+                    TABLE_SMART_REMINDERS,
+                    values,
+                    "$COL_REMINDER_ID = ?",
+                    arrayOf(existingId.toString())
+                )
+                existingId
+            } else {
+                db.insert(TABLE_SMART_REMINDERS, null, values)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            -1L
+        }
+    }
+
+    fun insertSmartReminders(items: List<SmartDeadlineItem>): List<Long> {
+        return items.map { insertSmartReminder(it) }
+    }
+
+    /**
+     * Retrieves upcoming uncompleted reminders for the Home Screen and widgets.
+     */
+    fun getUpcomingSmartReminders(limit: Int = 10): List<SmartDeadlineItem> {
+        val list = mutableListOf<SmartDeadlineItem>()
+        try {
+            val db = readableDatabase
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                null,
+                "$COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS != ?",
+                arrayOf(ReminderStatus.REJECTED.name),
+                null,
+                null,
+                "$COL_REMINDER_DETECTED_MILLIS ASC",
+                limit.toString()
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    list.add(cursorToSmartDeadlineItem(it))
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    /**
+     * Retrieves all reminders matching a dashboard filter.
+     */
+    fun getAllSmartReminders(filter: ReminderFilter = ReminderFilter.ALL): List<SmartDeadlineItem> {
+        val list = mutableListOf<SmartDeadlineItem>()
+        try {
+            val db = readableDatabase
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                null,
+                "$COL_REMINDER_STATUS != ?",
+                arrayOf(ReminderStatus.REJECTED.name),
+                null,
+                null,
+                "$COL_REMINDER_IS_COMPLETED ASC, $COL_REMINDER_DETECTED_MILLIS ASC"
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    val item = cursorToSmartDeadlineItem(it)
+                    val matches = when (filter) {
+                        ReminderFilter.ALL -> true
+                        ReminderFilter.COMPLETED -> item.isCompleted
+                    }
+                    if (matches) {
+                        list.add(item)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun getSmartReminderById(id: Long): SmartDeadlineItem? {
+        try {
+            val db = readableDatabase
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                null,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString()),
+                null, null, null
+            )
+            cursor.use {
+                if (it.moveToFirst()) {
+                    return cursorToSmartDeadlineItem(it)
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return null
+    }
+
+    fun getRemindersForDocument(vaultDocId: Int?, fileName: String): List<SmartDeadlineItem> {
+        val list = mutableListOf<SmartDeadlineItem>()
+        try {
+            val db = readableDatabase
+            val selection = if (vaultDocId != null && vaultDocId > 0) {
+                "$COL_REMINDER_VAULT_DOC_ID = ? OR $COL_REMINDER_DOC_NAME = ?"
+            } else {
+                "$COL_REMINDER_DOC_NAME = ?"
+            }
+            val args = if (vaultDocId != null && vaultDocId > 0) {
+                arrayOf(vaultDocId.toString(), fileName)
+            } else {
+                arrayOf(fileName)
+            }
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                null,
+                selection,
+                args,
+                null, null,
+                "$COL_REMINDER_DETECTED_MILLIS ASC"
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    list.add(cursorToSmartDeadlineItem(it))
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun updateReminderStatus(id: Long, status: ReminderStatus): Boolean {
+        return try {
+            val db = writableDatabase
+            val values = ContentValues().apply {
+                put(COL_REMINDER_STATUS, status.name)
+            }
+            db.update(
+                TABLE_SMART_REMINDERS,
+                values,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun getRemindersForFile(
+        uriOrPath: String,
+        fileName: String,
+        vaultDocId: Int? = null
+    ): List<SmartDeadlineItem> {
+        val list = mutableListOf<SmartDeadlineItem>()
+        try {
+            val db = readableDatabase
+            val conditions = mutableListOf<String>()
+            val args = mutableListOf<String>()
+
+            if (vaultDocId != null && vaultDocId > 0) {
+                conditions.add("$COL_REMINDER_VAULT_DOC_ID = ?")
+                args.add(vaultDocId.toString())
+            }
+            if (fileName.isNotBlank()) {
+                conditions.add("$COL_REMINDER_DOC_NAME = ?")
+                args.add(fileName)
+            }
+            if (uriOrPath.isNotBlank()) {
+                conditions.add("$COL_REMINDER_FILE_PATH = ?")
+                args.add(uriOrPath)
+                conditions.add("$COL_REMINDER_FILE_URI = ?")
+                args.add(uriOrPath)
+            }
+
+            if (conditions.isEmpty()) return emptyList()
+
+            val whereClause = conditions.joinToString(" OR ")
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                null,
+                whereClause,
+                args.toTypedArray(),
+                null, null,
+                "$COL_REMINDER_DETECTED_MILLIS ASC"
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    list.add(cursorToSmartDeadlineItem(it))
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    fun updateReminderDeadline(
+        id: Long,
+        newDateMillis: Long,
+        newDateStr: String,
+        newRemindAtMillis: Long,
+        purpose: String? = null,
+        category: DeadlineCategory? = null,
+        description: String? = null,
+        notificationSchedule: String? = null
+    ): Boolean {
+        return try {
+            val db = writableDatabase
+            val values = ContentValues().apply {
+                put(COL_REMINDER_DETECTED_MILLIS, newDateMillis)
+                put(COL_REMINDER_DETECTED_STR, newDateStr)
+                put(COL_REMINDER_REMIND_AT, newRemindAtMillis)
+                purpose?.let { put(COL_REMINDER_PURPOSE, it) }
+                category?.let { put(COL_REMINDER_CATEGORY, it.name) }
+                description?.let { put(COL_REMINDER_DESCRIPTION, it) }
+                notificationSchedule?.let { put(COL_REMINDER_NOTIFICATION_SCHEDULE, it) }
+                put(COL_REMINDER_STATUS, ReminderStatus.ACCEPTED.name)
+            }
+            db.update(
+                TABLE_SMART_REMINDERS,
+                values,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun toggleReminderCompleted(id: Long): Boolean {
+        return try {
+            val db = writableDatabase
+            val item = getSmartReminderById(id) ?: return false
+            val newCompleted = !item.isCompleted
+            val values = ContentValues().apply {
+                put(COL_REMINDER_IS_COMPLETED, if (newCompleted) 1 else 0)
+                if (newCompleted) {
+                    put(COL_REMINDER_STATUS, ReminderStatus.COMPLETED.name)
+                } else {
+                    put(COL_REMINDER_STATUS, ReminderStatus.ACCEPTED.name)
+                }
+            }
+            db.update(
+                TABLE_SMART_REMINDERS,
+                values,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun deleteSmartReminder(id: Long): Boolean {
+        return try {
+            val db = writableDatabase
+            db.delete(
+                TABLE_SMART_REMINDERS,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    /**
+     * Active uncompleted alarms requiring reschedule on device reboot.
+     */
+    fun getActiveAlarmsToReschedule(): List<SmartDeadlineItem> {
+        val list = mutableListOf<SmartDeadlineItem>()
+        try {
+            val db = readableDatabase
+            val now = System.currentTimeMillis()
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                null,
+                "$COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS = ? AND $COL_REMINDER_DETECTED_MILLIS > ?",
+                arrayOf(ReminderStatus.ACCEPTED.name, now.toString()),
+                null, null,
+                "$COL_REMINDER_DETECTED_MILLIS ASC"
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    list.add(cursorToSmartDeadlineItem(it))
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    private fun cursorToSmartDeadlineItem(cursor: android.database.Cursor): SmartDeadlineItem {
+        val id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_REMINDER_ID))
+        val vaultDocIdIdx = cursor.getColumnIndexOrThrow(COL_REMINDER_VAULT_DOC_ID)
+        val vaultDocId = if (cursor.isNull(vaultDocIdIdx)) null else cursor.getInt(vaultDocIdIdx)
+        val docName = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_DOC_NAME))
+        val filePath = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_FILE_PATH)) ?: ""
+        val fileUri = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_FILE_URI)) ?: ""
+        val detectedMillis = cursor.getLong(cursor.getColumnIndexOrThrow(COL_REMINDER_DETECTED_MILLIS))
+        val detectedStr = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_DETECTED_STR))
+        val purpose = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_PURPOSE))
+        val categoryStr = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_CATEGORY))
+        val snippet = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_SNIPPET)) ?: ""
+        val descIdx = cursor.getColumnIndex(COL_REMINDER_DESCRIPTION)
+        val description = if (descIdx != -1 && !cursor.isNull(descIdx)) cursor.getString(descIdx) else ""
+        val schedIdx = cursor.getColumnIndex(COL_REMINDER_NOTIFICATION_SCHEDULE)
+        val sched = if (schedIdx != -1 && !cursor.isNull(schedIdx)) cursor.getString(schedIdx) else "7,3,1,0"
+        val pageSlide = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_PAGE_SLIDE)) ?: "Page 1"
+        val confidenceStr = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_CONFIDENCE))
+        val statusStr = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_STATUS))
+        val remindAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_REMINDER_REMIND_AT))
+        val isCompleted = cursor.getInt(cursor.getColumnIndexOrThrow(COL_REMINDER_IS_COMPLETED)) == 1
+        val createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_REMINDER_CREATED_AT))
+
+        return SmartDeadlineItem(
+            id = id,
+            vaultDocId = vaultDocId,
+            documentName = docName,
+            filePath = filePath,
+            fileUri = fileUri,
+            detectedDateMillis = detectedMillis,
+            detectedDateStr = detectedStr,
+            purpose = purpose,
+            category = DeadlineCategory.fromString(categoryStr),
+            snippet = snippet,
+            description = description,
+            pageOrSlide = pageSlide,
+            confidence = ConfidenceLevel.fromString(confidenceStr),
+            status = ReminderStatus.fromString(statusStr),
+            remindAtMillis = remindAt,
+            notificationSchedule = sched,
+            isCompleted = isCompleted,
+            createdAt = createdAt
+        )
     }
 }

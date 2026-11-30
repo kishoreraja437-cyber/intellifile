@@ -1,6 +1,15 @@
 package com.simats.intellifile.ui.detail
 
 import android.net.Uri
+import com.simats.intellifile.ui.reminders.SetReminderBottomSheet
+import com.simats.intellifile.data.manager.SmartReminderManager
+import com.simats.intellifile.data.model.SmartDeadlineItem
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.EditCalendar
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import com.simats.intellifile.ui.common.IntelliSpaceIndexingDialog
 import android.widget.Toast
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +57,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -138,6 +150,22 @@ fun FileDetailScreen(
         mutableStateOf(fileData.isVaultSynced || (meta?.isVaultSynced == true))
     }
     var isCheckingVaultStatus by remember { mutableStateOf(false) }
+
+    // Reminder States
+    var showReminderSheet by remember { mutableStateOf(false) }
+    var fileReminders by remember { mutableStateOf<List<SmartDeadlineItem>>(emptyList()) }
+    var reminderRefreshTrigger by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(key, fileData.fileName, reminderRefreshTrigger) {
+        val reminders = withContext(Dispatchers.IO) {
+            dbHelper.getRemindersForFile(
+                uriOrPath = effectivePath.ifBlank { effectiveUri },
+                fileName = fileData.fileName,
+                vaultDocId = null
+            )
+        }
+        fileReminders = reminders
+    }
 
     // Dynamic Metadata Extraction States (File Format, File Size, Page/Slide Count, Date Added, Last Opened)
     var fileFormat by remember(fileData.fileName, fileData.fileType) {
@@ -640,6 +668,62 @@ fun FileDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmDialog = false }) {
                     Text("Cancel", color = Color(0xFF64748B))
+                }
+            }
+        )
+    }
+
+    // Set Reminder Bottom Sheet
+    if (showReminderSheet) {
+        SetReminderBottomSheet(
+            fileName = fileData.fileName,
+            filePath = effectivePath,
+            fileUriString = effectiveUri,
+            vaultDocId = null,
+            isVaultSynced = isVaultSynced,
+            existingReminder = fileReminders.firstOrNull(),
+            onDismiss = { showReminderSheet = false },
+            onSaveReminder = { reminderItem ->
+                scope.launch(Dispatchers.IO) {
+                    val saved = if (reminderItem.id > 0L) {
+                        dbHelper.updateReminderDeadline(
+                            id = reminderItem.id,
+                            newDateMillis = reminderItem.detectedDateMillis,
+                            newDateStr = reminderItem.detectedDateStr,
+                            newRemindAtMillis = reminderItem.remindAtMillis,
+                            purpose = reminderItem.purpose,
+                            category = reminderItem.category,
+                            description = reminderItem.description,
+                            notificationSchedule = reminderItem.notificationSchedule
+                        )
+                        reminderItem
+                    } else {
+                        val id = dbHelper.insertSmartReminder(reminderItem)
+                        reminderItem.copy(id = id)
+                    }
+                    SmartReminderManager.scheduleReminderAlarms(context, saved)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Reminder saved for ${reminderItem.purpose}!", Toast.LENGTH_SHORT).show()
+                        reminderRefreshTrigger++
+                    }
+                }
+            },
+            onDeleteReminder = { id ->
+                scope.launch(Dispatchers.IO) {
+                    dbHelper.deleteSmartReminder(id)
+                    SmartReminderManager.cancelReminderAlarms(context, id)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Reminder deleted", Toast.LENGTH_SHORT).show()
+                        reminderRefreshTrigger++
+                    }
+                }
+            },
+            onToggleComplete = { id ->
+                scope.launch(Dispatchers.IO) {
+                    dbHelper.toggleReminderCompleted(id)
+                    withContext(Dispatchers.Main) {
+                        reminderRefreshTrigger++
+                    }
                 }
             }
         )
@@ -1151,6 +1235,223 @@ fun FileDetailScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Set Reminder Action Button
+            Button(
+                onClick = { showReminderSheet = true },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF55A9AF),
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = "Set Reminder",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (fileReminders.isNotEmpty()) "Edit Reminder / Add Another" else "Set Reminder",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+
+            // Existing Reminder Details Section
+            if (fileReminders.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    fileReminders.forEach { reminder ->
+                        val countdownBadgeColor = when {
+                            reminder.isCompleted -> Color(0xFF10B981)
+                            reminder.isOverdue || reminder.isToday -> Color(0xFFEF4444)
+                            reminder.isTomorrow || reminder.daysRemaining <= 3 -> Color(0xFFF59E0B)
+                            else -> Color(0xFF55A9AF)
+                        }
+
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.5.dp, countdownBadgeColor.copy(alpha = 0.35f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.NotificationsActive,
+                                            contentDescription = null,
+                                            tint = Color(0xFF55A9AF),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "Scheduled Reminder",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF55A9AF)
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(countdownBadgeColor.copy(alpha = 0.15f))
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = reminder.formattedRemainingTime,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = countdownBadgeColor
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch(Dispatchers.IO) {
+                                                dbHelper.toggleReminderCompleted(reminder.id)
+                                                withContext(Dispatchers.Main) {
+                                                    reminderRefreshTrigger++
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (reminder.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                            contentDescription = "Toggle Complete",
+                                            tint = if (reminder.isCompleted) Color(0xFF10B981) else Color.Gray,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = reminder.purpose,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textDecoration = if (reminder.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                                        )
+                                        Text(
+                                            text = "Deadline: ${reminder.formattedDeadlineDate} • ${reminder.formattedReminderTime}",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+
+                                if (reminder.description.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = reminder.description,
+                                        fontSize = 12.sp,
+                                        color = Color.Gray,
+                                        lineHeight = 16.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                } else if (reminder.snippet.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = "\"${reminder.snippet}\"",
+                                        fontSize = 11.sp,
+                                        color = Color.Gray,
+                                        lineHeight = 15.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TextButton(
+                                        onClick = { showReminderSheet = true },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.EditCalendar,
+                                            contentDescription = "Edit Reminder",
+                                            tint = Color(0xFF55A9AF),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Edit / Reschedule", fontSize = 12.sp, color = Color(0xFF55A9AF), fontWeight = FontWeight.SemiBold)
+                                    }
+
+                                    Spacer(modifier = Modifier.width(4.dp))
+
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch(Dispatchers.IO) {
+                                                dbHelper.deleteSmartReminder(reminder.id)
+                                                SmartReminderManager.cancelReminderAlarms(context, reminder.id)
+                                                withContext(Dispatchers.Main) {
+                                                    Toast.makeText(context, "Reminder deleted", Toast.LENGTH_SHORT).show()
+                                                    reminderRefreshTrigger++
+                                                }
+                                            }
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = "Delete",
+                                            tint = Color(0xFFEF4444),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Delete", fontSize = 12.sp, color = Color(0xFFEF4444))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
