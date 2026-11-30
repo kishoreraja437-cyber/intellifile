@@ -416,14 +416,6 @@ fun ProfileScreen(
 
                 HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
 
-                ProfileOptionRow(
-                    icon = Icons.Outlined.Security,
-                    label = "App Lock",
-                    onClick = onAppLockClick
-                )
-
-                HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-
                 // Theme Toggle Item
                 Row(
                     modifier = Modifier
