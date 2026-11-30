@@ -55,12 +55,28 @@ enum class ReminderStatus {
     PENDING_REVIEW,
     ACCEPTED,
     REJECTED,
-    COMPLETED;
+    COMPLETED,
+    DELETED;
 
     companion object {
         fun fromString(value: String?): ReminderStatus {
             if (value == null) return ACCEPTED
             return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: ACCEPTED
+        }
+    }
+}
+
+/**
+ * Distinguishes AI-detected reminders from user-created manual reminders.
+ */
+enum class ReminderType(val label: String) {
+    AI("AI"),
+    MANUAL("Manual");
+
+    companion object {
+        fun fromString(value: String?): ReminderType {
+            if (value != null && value.equals("MANUAL", ignoreCase = true)) return MANUAL
+            return AI
         }
     }
 }
@@ -74,7 +90,7 @@ enum class ReminderFilter(val label: String) {
 }
 
 /**
- * Smart Deadline Item representing a date detected by AI within an IntelliSpace document.
+ * Smart Deadline Item representing a date detected by AI or set manually by user.
  */
 data class SmartDeadlineItem(
     val id: Long = 0L,
@@ -86,14 +102,18 @@ data class SmartDeadlineItem(
     val detectedDateStr: String,
     val purpose: String,
     val category: DeadlineCategory = DeadlineCategory.OTHER,
+    val reminderType: ReminderType = ReminderType.AI,
     val snippet: String = "",
     val description: String = "",
     val pageOrSlide: String = "Page 1",
     val confidence: ConfidenceLevel = ConfidenceLevel.HIGH,
     val status: ReminderStatus = ReminderStatus.ACCEPTED,
     val remindAtMillis: Long = 0L,
-    val notificationSchedule: String = "7,3,1,0",
+    val notificationSchedule: String = "AI_9_16",
     val isCompleted: Boolean = false,
+    val isDeleted: Boolean = false,
+    val scheduledNotificationIds: String = "",
+    val deliveryStatus: String = "",
     val createdAt: Long = System.currentTimeMillis()
 ) {
     val isOverdue: Boolean
@@ -170,36 +190,30 @@ data class SmartDeadlineItem(
             }
         }
 
-    val enabledMilestones: Set<Int>
-        get() {
-            if (notificationSchedule.isBlank() || notificationSchedule.contains("AI")) return setOf(1)
-            return notificationSchedule.split(",")
-                .mapNotNull { it.trim().toIntOrNull() }
-                .toSet()
-        }
-
     val formattedNotificationScheduleText: String
         get() {
-            val isAiScheduled = notificationSchedule.contains("AI") ||
-                    notificationSchedule.contains("10,16") ||
-                    notificationSchedule.isBlank() ||
-                    notificationSchedule == "7,3,1,0" ||
-                    notificationSchedule == "1"
-            return if (isAiScheduled) {
-                "1 day before at 10:00 AM & 04:00 PM"
+            if (reminderType == ReminderType.MANUAL) {
+                return "At $formattedReminderTime"
+            }
+            // AI-generated reminder
+            return if (isTomorrow) {
+                "Tomorrow at 09:00 AM & 04:00 PM"
+            } else if (isToday) {
+                "Today at 09:00 AM"
             } else {
-                val timeStr = formattedReminderTime
-                if (enabledMilestones.contains(1)) {
-                    "1 day before at $timeStr"
-                } else {
-                    "At $timeStr"
-                }
+                "1 day before at 09:00 AM & 04:00 PM"
             }
         }
+
+    val typeLabel: String
+        get() = if (reminderType == ReminderType.MANUAL) "Manual" else "AI"
 
     val statusLabel: String
         get() = when {
             isCompleted -> "Completed"
+            isOverdue -> "Overdue"
+            isToday -> "Due Today"
+            isTomorrow -> "Due Tomorrow"
             status == ReminderStatus.PENDING_REVIEW -> "Pending Review"
             else -> "Active"
         }

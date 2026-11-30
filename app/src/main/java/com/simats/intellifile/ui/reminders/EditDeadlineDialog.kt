@@ -1,5 +1,7 @@
 package com.simats.intellifile.ui.reminders
 
+import android.app.TimePickerDialog
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,17 +10,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.simats.intellifile.data.model.DeadlineCategory
+import com.simats.intellifile.data.model.ReminderType
 import com.simats.intellifile.data.model.SmartDeadlineItem
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -30,13 +37,35 @@ import java.util.Locale
 fun EditDeadlineDialog(
     item: SmartDeadlineItem,
     onDismiss: () -> Unit,
-    onSave: (Long, String, DeadlineCategory, Long, String) -> Unit
+    onSave: (Long, String, DeadlineCategory, Long, String, Long) -> Unit
 ) {
+    val context = LocalContext.current
     var purpose by remember { mutableStateOf(item.purpose) }
     var selectedCategory by remember { mutableStateOf(item.category) }
     var deadlineDateMillis by remember { mutableLongStateOf(item.detectedDateMillis) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showCategoryDropdown by remember { mutableStateOf(false) }
+
+    val initialCal = remember(item.remindAtMillis) {
+        Calendar.getInstance().apply {
+            if (item.remindAtMillis > 0) {
+                timeInMillis = item.remindAtMillis
+            } else {
+                set(Calendar.HOUR_OF_DAY, 9)
+                set(Calendar.MINUTE, 0)
+            }
+        }
+    }
+    var reminderHour by remember { mutableIntStateOf(initialCal.get(Calendar.HOUR_OF_DAY)) }
+    var reminderMinute by remember { mutableIntStateOf(initialCal.get(Calendar.MINUTE)) }
+
+    val formattedReminderTime = remember(reminderHour, reminderMinute) {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, reminderHour)
+            set(Calendar.MINUTE, reminderMinute)
+        }
+        SimpleDateFormat("hh:mm a", Locale.getDefault()).format(cal.time)
+    }
 
     val sdf = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
     val formattedDate = remember(deadlineDateMillis) {
@@ -234,7 +263,82 @@ fun EditDeadlineDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // If Manual Reminder, let user select custom notification time
+                if (item.reminderType == ReminderType.MANUAL) {
+                    Text(
+                        text = "Notification Time",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.Gray
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    OutlinedCard(
+                        onClick = {
+                            TimePickerDialog(
+                                context,
+                                { _, h, m ->
+                                    reminderHour = h
+                                    reminderMinute = m
+                                },
+                                reminderHour,
+                                reminderMinute,
+                                false
+                            ).show()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = formattedReminderTime,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                } else {
+                    // AI Reminder Note
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = primaryColor.copy(alpha = 0.08f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "AI Reminder: Alerts will be sent 1 day before at 09:00 AM & 04:00 PM, and on deadline day at 09:00 AM.",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                                lineHeight = 15.sp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
 
                 // Save & Cancel
                 Row(
@@ -251,12 +355,25 @@ fun EditDeadlineDialog(
 
                     Button(
                         onClick = {
+                            val customRemindMillis = if (item.reminderType == ReminderType.MANUAL) {
+                                Calendar.getInstance().apply {
+                                    timeInMillis = deadlineDateMillis
+                                    set(Calendar.HOUR_OF_DAY, reminderHour)
+                                    set(Calendar.MINUTE, reminderMinute)
+                                    set(Calendar.SECOND, 0)
+                                    set(Calendar.MILLISECOND, 0)
+                                }.timeInMillis
+                            } else {
+                                0L
+                            }
+
                             onSave(
                                 item.id,
                                 purpose.ifBlank { "Important Deadline" },
                                 selectedCategory,
                                 deadlineDateMillis,
-                                formattedDate
+                                formattedDate,
+                                customRemindMillis
                             )
                         },
                         shape = RoundedCornerShape(12.dp),

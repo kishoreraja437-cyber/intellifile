@@ -88,30 +88,36 @@ fun ReminderDashboardScreen(
         EditDeadlineDialog(
             item = item,
             onDismiss = { editingItem = null },
-            onSave = { id, purpose, category, dateMillis, dateStr ->
-                // AI standard: 1 day before at 10 AM & 4 PM
-                val remindCal = Calendar.getInstance().apply {
-                    timeInMillis = dateMillis
-                    add(Calendar.DAY_OF_YEAR, -1)
-                    set(Calendar.HOUR_OF_DAY, 10)
-                    set(Calendar.MINUTE, 0)
+            onSave = { id, purpose, category, dateMillis, dateStr, customRemindMillis ->
+                val (schedule, remindAt) = if (item.reminderType == ReminderType.MANUAL) {
+                    Pair("MANUAL", customRemindMillis)
+                } else {
+                    val remindCal = Calendar.getInstance().apply {
+                        timeInMillis = dateMillis
+                        add(Calendar.DAY_OF_YEAR, -1)
+                        set(Calendar.HOUR_OF_DAY, 9)
+                        set(Calendar.MINUTE, 0)
+                    }
+                    Pair("AI_9_16", remindCal.timeInMillis)
                 }
+
                 dbHelper.updateReminderDeadline(
                     id = id,
                     newDateMillis = dateMillis,
                     newDateStr = dateStr,
-                    newRemindAtMillis = remindCal.timeInMillis,
+                    newRemindAtMillis = remindAt,
                     purpose = purpose,
                     category = category,
-                    notificationSchedule = "AI_10_16"
+                    notificationSchedule = schedule,
+                    reminderType = item.reminderType
                 )
                 val updated = item.copy(
                     purpose = purpose,
                     category = category,
                     detectedDateMillis = dateMillis,
                     detectedDateStr = dateStr,
-                    remindAtMillis = remindCal.timeInMillis,
-                    notificationSchedule = "AI_10_16"
+                    remindAtMillis = remindAt,
+                    notificationSchedule = schedule
                 )
                 SmartReminderManager.scheduleReminderAlarms(context, updated)
                 editingItem = null
@@ -126,7 +132,7 @@ fun ReminderDashboardScreen(
         AlertDialog(
             onDismissRequest = { deletingItem = null },
             title = { Text("Delete Reminder?", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete this deadline reminder for \"${item.purpose}\"?") },
+            text = { Text("Are you sure you want to delete this reminder for \"${item.purpose}\"? This will cancel all scheduled notifications.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -352,35 +358,66 @@ private fun ReminderCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Row: Category Type Pill & Reminder Status Pill
+            // Top Row: Type Badge (AI / Manual), Category Pill, & Reminder Status Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Deadline Type
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(categoryColor.copy(alpha = 0.12f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = item.purpose,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = categoryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    // Type Badge (AI or Manual)
+                    val isAi = item.reminderType == ReminderType.AI
+                    val typeBadgeColor = if (isAi) Color(0xFF6366F1) else Color(0xFF55A9AF)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(typeBadgeColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isAi) Icons.Default.AutoAwesome else Icons.Default.EditCalendar,
+                                contentDescription = null,
+                                tint = typeBadgeColor,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Text(
+                                text = item.typeLabel,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = typeBadgeColor
+                            )
+                        }
+                    }
+
+                    // Category Pill
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(categoryColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = item.category.title.substringBefore(" "),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = categoryColor
+                        )
+                    }
                 }
 
                 // Reminder Status
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(statusColor.copy(alpha = 0.12f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = item.statusLabel,
@@ -390,6 +427,16 @@ private fun ReminderCard(
                     )
                 }
             }
+
+            // Reminder Title / Purpose
+            Text(
+                text = item.purpose,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
 
             // Document Name Row (Clickable to open file)
             Row(
@@ -560,18 +607,20 @@ private fun ReminderCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    TextButton(
-                        onClick = onEdit,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.EditCalendar,
-                            contentDescription = "Edit",
-                            tint = Color(0xFF55A9AF),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Edit", fontSize = 12.sp, color = Color(0xFF55A9AF), fontWeight = FontWeight.SemiBold)
+                    if (!item.isCompleted) {
+                        TextButton(
+                            onClick = onEdit,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.EditCalendar,
+                                contentDescription = "Edit",
+                                tint = Color(0xFF55A9AF),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Edit", fontSize = 12.sp, color = Color(0xFF55A9AF), fontWeight = FontWeight.SemiBold)
+                        }
                     }
 
                     TextButton(

@@ -694,7 +694,8 @@ fun FileDetailScreen(
                             purpose = reminderItem.purpose,
                             category = reminderItem.category,
                             description = reminderItem.description,
-                            notificationSchedule = reminderItem.notificationSchedule
+                            notificationSchedule = reminderItem.notificationSchedule,
+                            reminderType = reminderItem.reminderType
                         )
                         reminderItem
                     } else {

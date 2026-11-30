@@ -20,6 +20,12 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.text.style.TextOverflow
 import com.simats.intellifile.data.model.SmartDeadlineItem
+import com.simats.intellifile.data.model.ReminderType
+import com.simats.intellifile.data.manager.SmartReminderManager
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ChevronRight
@@ -305,6 +311,8 @@ fun HomeScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    val scope = rememberCoroutineScope()
+
     var hasStoragePermission by remember { mutableStateOf(LocalFileManager.hasStoragePermission(context)) }
 
 
@@ -314,17 +322,17 @@ fun HomeScreen(
         val observer = LifecycleEventObserver { _, event ->
 
             if (event == Lifecycle.Event.ON_RESUME) {
-
                 val updated = LocalFileManager.hasStoragePermission(context)
-
                 if (updated != hasStoragePermission) {
-
                     hasStoragePermission = updated
-
                     refreshTrigger++
-
                 }
-
+                scope.launch(Dispatchers.IO) {
+                    val freshReminders = LocalFileDatabaseHelper.getInstance(context).getUpcomingSmartReminders(limit = 50)
+                    withContext(Dispatchers.Main) {
+                        upcomingReminders = freshReminders
+                    }
+                }
             }
 
         }
@@ -432,7 +440,7 @@ fun HomeScreen(
             LocalFileManager.getDeviceFiles(context)
         }
         val reminders = withContext(Dispatchers.IO) {
-            LocalFileDatabaseHelper.getInstance(context).getUpcomingSmartReminders(limit = 5)
+            LocalFileDatabaseHelper.getInstance(context).getUpcomingSmartReminders(limit = 50)
         }
         delay(650)
         realFiles = loaded
@@ -736,6 +744,28 @@ fun HomeScreen(
                     onViewAllClick = onOpenRemindersDashboard,
                     onReminderClick = { item ->
                         onOpenFileFromReminder(item.documentName, item.fileUri, item.filePath)
+                    },
+                    onToggleComplete = { id ->
+                        scope.launch(Dispatchers.IO) {
+                            LocalFileDatabaseHelper.getInstance(context).toggleReminderCompleted(id)
+                            SmartReminderManager.cancelReminderAlarms(context, id)
+                            val fresh = LocalFileDatabaseHelper.getInstance(context).getUpcomingSmartReminders(limit = 50)
+                            withContext(Dispatchers.Main) {
+                                upcomingReminders = fresh
+                                Toast.makeText(context, "Reminder marked as completed", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    onDeleteReminder = { id ->
+                        scope.launch(Dispatchers.IO) {
+                            LocalFileDatabaseHelper.getInstance(context).markReminderDeleted(id)
+                            SmartReminderManager.cancelReminderAlarms(context, id)
+                            val fresh = LocalFileDatabaseHelper.getInstance(context).getUpcomingSmartReminders(limit = 50)
+                            withContext(Dispatchers.Main) {
+                                upcomingReminders = fresh
+                                Toast.makeText(context, "Reminder deleted", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 )
             }
@@ -1431,9 +1461,38 @@ fun UpcomingRemindersSection(
     reminders: List<SmartDeadlineItem>,
     onViewAllClick: () -> Unit,
     onReminderClick: (SmartDeadlineItem) -> Unit,
+    onToggleComplete: (Long) -> Unit = {},
+    onDeleteReminder: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val primaryColor = Color(0xFF55A9AF)
+    var itemToDelete by remember { mutableStateOf<SmartDeadlineItem?>(null) }
+
+    // Delete Confirmation Dialog
+    itemToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { itemToDelete = null },
+            title = { Text("Delete Reminder?", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete this reminder for \"${target.purpose}\"? All pending notifications will be cancelled.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = target.id
+                        itemToDelete = null
+                        onDeleteReminder(id)
+                    }
+                ) {
+                    Text("Delete", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { itemToDelete = null }) {
+                    Text("Cancel", color = Color.Gray)
+                }
+            }
+        )
+    }
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1547,113 +1606,194 @@ fun UpcomingRemindersSection(
                     }
                 }
             } else {
-                val nextReminder = reminders.first()
-                val relativeBadgeColor = when {
-                    nextReminder.isCompleted -> Color(0xFF10B981)
-                    nextReminder.isOverdue || nextReminder.isToday -> Color(0xFFEF4444)
-                    nextReminder.isTomorrow || nextReminder.daysRemaining <= 3 -> Color(0xFFF59E0B)
-                    else -> Color(0xFF55A9AF)
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
-                        .border(1.dp, relativeBadgeColor.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                        .clickable { onReminderClick(nextReminder) }
-                        .padding(12.dp)
+                // Display ALL active, non-deleted reminders
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        // Title and countdown badge
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                    reminders.forEach { item ->
+                        val statusBadgeColor = when {
+                            item.isCompleted -> Color(0xFF10B981)
+                            item.isOverdue -> Color(0xFFEF4444)
+                            item.isToday -> Color(0xFFEA580C)
+                            item.isTomorrow -> Color(0xFFF59E0B)
+                            else -> Color(0xFF55A9AF)
+                        }
+
+                        val isManual = item.reminderType == ReminderType.MANUAL
+                        val typeBadgeColor = if (isManual) Color(0xFF0D9488) else Color(0xFF6366F1)
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f))
+                                .border(1.dp, statusBadgeColor.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                                .padding(12.dp)
                         ) {
-                            Text(
-                                text = nextReminder.purpose,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(relativeBadgeColor.copy(alpha = 0.15f))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    text = nextReminder.formattedRemainingTime,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = relativeBadgeColor
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                // Title, Reminder Type (AI/Manual), and Status
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = item.purpose,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+
+                                    // Type Badge (AI or Manual)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(typeBadgeColor.copy(alpha = 0.12f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isManual) Icons.Default.Edit else Icons.Default.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = typeBadgeColor,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                            Text(
+                                                text = item.typeLabel,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = typeBadgeColor
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(6.dp))
+
+                                    // Status Badge
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(statusBadgeColor.copy(alpha = 0.14f))
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = item.statusLabel,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = statusBadgeColor
+                                        )
+                                    }
+                                }
+
+                                // Document Name & Deadline Date (Clickable to open file)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onReminderClick(item) },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Description,
+                                        contentDescription = null,
+                                        tint = primaryColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = item.documentName,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Text(text = "•", fontSize = 11.sp, color = Color.Gray)
+                                    Text(
+                                        text = item.formattedDeadlineDate,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                    )
+                                }
+
+                                // Notification schedule info
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = primaryColor.copy(alpha = 0.8f),
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = "Alert: ${item.formattedNotificationScheduleText}",
+                                        fontSize = 11.sp,
+                                        color = Color.Gray,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                // Action Buttons Row: Mark as Completed & Delete
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    // Mark Done toggle
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .clickable { onToggleComplete(item.id) }
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (item.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                            contentDescription = "Mark Completed",
+                                            tint = if (item.isCompleted) Color(0xFF10B981) else Color.Gray,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = if (item.isCompleted) "Completed" else "Mark Done",
+                                            fontSize = 12.sp,
+                                            color = if (item.isCompleted) Color(0xFF10B981) else Color.Gray,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+
+                                    // Delete action button
+                                    TextButton(
+                                        onClick = { itemToDelete = item },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = "Delete",
+                                            tint = Color(0xFFEF4444),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "Delete",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFFEF4444),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
                             }
-                        }
-
-                        // Document Name & Deadline Date with safe flex weight and no icon overlap
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Description,
-                                contentDescription = null,
-                                tint = primaryColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = nextReminder.documentName,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            Text(text = "•", fontSize = 11.sp, color = Color.Gray)
-                            Text(
-                                text = nextReminder.formattedDeadlineDate,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                            )
-                        }
-
-                        // Notification alert info
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = null,
-                                tint = primaryColor.copy(alpha = 0.8f),
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = nextReminder.formattedNotificationScheduleText,
-                                fontSize = 11.sp,
-                                color = Color.Gray,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        if (nextReminder.snippet.isNotBlank()) {
-                            Text(
-                                text = "\"${nextReminder.snippet}\"",
-                                fontSize = 11.sp,
-                                color = Color.Gray,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }

@@ -13,6 +13,7 @@ import com.simats.intellifile.data.model.DeadlineCategory
 import com.simats.intellifile.data.model.ConfidenceLevel
 import com.simats.intellifile.data.model.ReminderStatus
 import com.simats.intellifile.data.model.ReminderFilter
+import com.simats.intellifile.data.model.ReminderType
 import java.io.File
 
 /**
@@ -83,6 +84,7 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         private const val COL_REMINDER_DETECTED_STR = "detected_date_str"
         private const val COL_REMINDER_PURPOSE = "purpose"
         private const val COL_REMINDER_CATEGORY = "category"
+        private const val COL_REMINDER_TYPE = "reminder_type"
         private const val COL_REMINDER_SNIPPET = "snippet"
         private const val COL_REMINDER_DESCRIPTION = "description"
         private const val COL_REMINDER_NOTIFICATION_SCHEDULE = "notification_schedule"
@@ -91,6 +93,9 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         private const val COL_REMINDER_STATUS = "status"
         private const val COL_REMINDER_REMIND_AT = "remind_at_millis"
         private const val COL_REMINDER_IS_COMPLETED = "is_completed"
+        private const val COL_REMINDER_IS_DELETED = "is_deleted"
+        private const val COL_REMINDER_SCHEDULED_IDS = "scheduled_notification_ids"
+        private const val COL_REMINDER_DELIVERY_STATUS = "delivery_status"
         private const val COL_REMINDER_CREATED_AT = "created_at"
 
         @Volatile
@@ -128,7 +133,19 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_DESCRIPTION TEXT DEFAULT ''")
         } catch (_: Exception) {}
         try {
-            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT '7,3,1,0'")
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT 'AI_9_16'")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_TYPE TEXT DEFAULT 'AI'")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_IS_DELETED INTEGER DEFAULT 0")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_SCHEDULED_IDS TEXT DEFAULT ''")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_DELIVERY_STATUS TEXT DEFAULT ''")
         } catch (_: Exception) {}
     }
 
@@ -162,14 +179,18 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 $COL_REMINDER_DETECTED_STR TEXT NOT NULL,
                 $COL_REMINDER_PURPOSE TEXT NOT NULL,
                 $COL_REMINDER_CATEGORY TEXT NOT NULL,
+                $COL_REMINDER_TYPE TEXT DEFAULT 'AI',
                 $COL_REMINDER_SNIPPET TEXT DEFAULT '',
                 $COL_REMINDER_DESCRIPTION TEXT DEFAULT '',
-                $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT '7,3,1,0',
+                $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT 'AI_9_16',
                 $COL_REMINDER_PAGE_SLIDE TEXT DEFAULT 'Page 1',
                 $COL_REMINDER_CONFIDENCE TEXT NOT NULL,
                 $COL_REMINDER_STATUS TEXT NOT NULL,
                 $COL_REMINDER_REMIND_AT INTEGER NOT NULL DEFAULT 0,
                 $COL_REMINDER_IS_COMPLETED INTEGER NOT NULL DEFAULT 0,
+                $COL_REMINDER_IS_DELETED INTEGER NOT NULL DEFAULT 0,
+                $COL_REMINDER_SCHEDULED_IDS TEXT DEFAULT '',
+                $COL_REMINDER_DELIVERY_STATUS TEXT DEFAULT '',
                 $COL_REMINDER_CREATED_AT INTEGER NOT NULL DEFAULT 0
             )
         """.trimIndent()
@@ -221,7 +242,19 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_DESCRIPTION TEXT DEFAULT ''")
         } catch (_: Exception) {}
         try {
-            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT '7,3,1,0'")
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_NOTIFICATION_SCHEDULE TEXT DEFAULT 'AI_9_16'")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_TYPE TEXT DEFAULT 'AI'")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_IS_DELETED INTEGER DEFAULT 0")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_SCHEDULED_IDS TEXT DEFAULT ''")
+        } catch (_: Exception) {}
+        try {
+            db.execSQL("ALTER TABLE $TABLE_SMART_REMINDERS ADD COLUMN $COL_REMINDER_DELIVERY_STATUS TEXT DEFAULT ''")
         } catch (_: Exception) {}
     }
 
@@ -1055,6 +1088,7 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 put(COL_REMINDER_DETECTED_STR, item.detectedDateStr)
                 put(COL_REMINDER_PURPOSE, item.purpose)
                 put(COL_REMINDER_CATEGORY, item.category.name)
+                put(COL_REMINDER_TYPE, item.reminderType.name)
                 put(COL_REMINDER_SNIPPET, item.snippet)
                 put(COL_REMINDER_DESCRIPTION, item.description)
                 put(COL_REMINDER_NOTIFICATION_SCHEDULE, item.notificationSchedule)
@@ -1063,6 +1097,9 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 put(COL_REMINDER_STATUS, item.status.name)
                 put(COL_REMINDER_REMIND_AT, item.remindAtMillis)
                 put(COL_REMINDER_IS_COMPLETED, if (item.isCompleted) 1 else 0)
+                put(COL_REMINDER_IS_DELETED, if (item.isDeleted) 1 else 0)
+                put(COL_REMINDER_SCHEDULED_IDS, item.scheduledNotificationIds)
+                put(COL_REMINDER_DELIVERY_STATUS, item.deliveryStatus)
                 put(COL_REMINDER_CREATED_AT, item.createdAt)
             }
 
@@ -1090,14 +1127,14 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
     /**
      * Retrieves upcoming uncompleted reminders for the Home Screen and widgets.
      */
-    fun getUpcomingSmartReminders(limit: Int = 10): List<SmartDeadlineItem> {
+    fun getUpcomingSmartReminders(limit: Int = 50): List<SmartDeadlineItem> {
         val list = mutableListOf<SmartDeadlineItem>()
         try {
             val db = readableDatabase
             val cursor = db.query(
                 TABLE_SMART_REMINDERS,
                 null,
-                "$COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS != ?",
+                "$COL_REMINDER_IS_DELETED = 0 AND $COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS != ?",
                 arrayOf(ReminderStatus.REJECTED.name),
                 null,
                 null,
@@ -1116,37 +1153,72 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     /**
-     * Retrieves all reminders matching a dashboard filter.
+     * Retrieves all reminders matching a dashboard filter (All Reminders or Completed).
      */
     fun getAllSmartReminders(filter: ReminderFilter = ReminderFilter.ALL): List<SmartDeadlineItem> {
         val list = mutableListOf<SmartDeadlineItem>()
         try {
             val db = readableDatabase
+            val selection = when (filter) {
+                ReminderFilter.ALL -> "$COL_REMINDER_IS_DELETED = 0 AND $COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS != '${ReminderStatus.REJECTED.name}'"
+                ReminderFilter.COMPLETED -> "$COL_REMINDER_IS_DELETED = 0 AND $COL_REMINDER_IS_COMPLETED = 1"
+            }
+            val orderBy = when (filter) {
+                ReminderFilter.ALL -> "$COL_REMINDER_DETECTED_MILLIS ASC"
+                ReminderFilter.COMPLETED -> "$COL_REMINDER_DETECTED_MILLIS DESC"
+            }
             val cursor = db.query(
                 TABLE_SMART_REMINDERS,
                 null,
-                "$COL_REMINDER_STATUS != ?",
-                arrayOf(ReminderStatus.REJECTED.name),
+                selection,
                 null,
                 null,
-                "$COL_REMINDER_IS_COMPLETED ASC, $COL_REMINDER_DETECTED_MILLIS ASC"
+                null,
+                orderBy
             )
             cursor.use {
                 while (it.moveToNext()) {
-                    val item = cursorToSmartDeadlineItem(it)
-                    val matches = when (filter) {
-                        ReminderFilter.ALL -> true
-                        ReminderFilter.COMPLETED -> item.isCompleted
-                    }
-                    if (matches) {
-                        list.add(item)
-                    }
+                    list.add(cursorToSmartDeadlineItem(it))
                 }
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
         return list
+    }
+
+    fun isReminderDeletedForDocument(fileName: String, vaultDocId: Int?, filePath: String = ""): Boolean {
+        try {
+            val db = readableDatabase
+            val conditions = mutableListOf<String>()
+            val args = mutableListOf<String>()
+
+            if (vaultDocId != null && vaultDocId > 0) {
+                conditions.add("$COL_REMINDER_VAULT_DOC_ID = ?")
+                args.add(vaultDocId.toString())
+            }
+            if (fileName.isNotBlank()) {
+                conditions.add("$COL_REMINDER_DOC_NAME = ?")
+                args.add(fileName)
+            }
+            if (filePath.isNotBlank()) {
+                conditions.add("$COL_REMINDER_FILE_PATH = ?")
+                args.add(filePath)
+            }
+            if (conditions.isEmpty()) return false
+
+            val where = "($COL_REMINDER_IS_DELETED = 1 OR $COL_REMINDER_STATUS = '${ReminderStatus.DELETED.name}') AND (${conditions.joinToString(" OR ")})"
+            val cursor = db.query(
+                TABLE_SMART_REMINDERS,
+                arrayOf(COL_REMINDER_ID),
+                where,
+                args.toTypedArray(),
+                null, null, null
+            )
+            return cursor.use { it.moveToFirst() }
+        } catch (_: Exception) {
+            return false
+        }
     }
 
     fun getSmartReminderById(id: Long): SmartDeadlineItem? {
@@ -1175,9 +1247,9 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         try {
             val db = readableDatabase
             val selection = if (vaultDocId != null && vaultDocId > 0) {
-                "$COL_REMINDER_VAULT_DOC_ID = ? OR $COL_REMINDER_DOC_NAME = ?"
+                "$COL_REMINDER_IS_DELETED = 0 AND ($COL_REMINDER_VAULT_DOC_ID = ? OR $COL_REMINDER_DOC_NAME = ?)"
             } else {
-                "$COL_REMINDER_DOC_NAME = ?"
+                "$COL_REMINDER_IS_DELETED = 0 AND $COL_REMINDER_DOC_NAME = ?"
             }
             val args = if (vaultDocId != null && vaultDocId > 0) {
                 arrayOf(vaultDocId.toString(), fileName)
@@ -1249,7 +1321,7 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
             if (conditions.isEmpty()) return emptyList()
 
-            val whereClause = conditions.joinToString(" OR ")
+            val whereClause = "$COL_REMINDER_IS_DELETED = 0 AND (${conditions.joinToString(" OR ")})"
             val cursor = db.query(
                 TABLE_SMART_REMINDERS,
                 null,
@@ -1277,7 +1349,8 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         purpose: String? = null,
         category: DeadlineCategory? = null,
         description: String? = null,
-        notificationSchedule: String? = null
+        notificationSchedule: String? = null,
+        reminderType: ReminderType? = null
     ): Boolean {
         return try {
             val db = writableDatabase
@@ -1289,7 +1362,10 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 category?.let { put(COL_REMINDER_CATEGORY, it.name) }
                 description?.let { put(COL_REMINDER_DESCRIPTION, it) }
                 notificationSchedule?.let { put(COL_REMINDER_NOTIFICATION_SCHEDULE, it) }
+                reminderType?.let { put(COL_REMINDER_TYPE, it.name) }
                 put(COL_REMINDER_STATUS, ReminderStatus.ACCEPTED.name)
+                // Clear previous delivery status so updated schedule can alert properly
+                put(COL_REMINDER_DELIVERY_STATUS, "")
             }
             db.update(
                 TABLE_SMART_REMINDERS,
@@ -1328,11 +1404,62 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
-    fun deleteSmartReminder(id: Long): Boolean {
+    /**
+     * Marks a reminder as deleted, cancels its notifications, and ensures AI will not recreate it.
+     */
+    fun markReminderDeleted(id: Long): Boolean {
         return try {
             val db = writableDatabase
-            db.delete(
+            val values = ContentValues().apply {
+                put(COL_REMINDER_IS_DELETED, 1)
+                put(COL_REMINDER_STATUS, ReminderStatus.DELETED.name)
+            }
+            db.update(
                 TABLE_SMART_REMINDERS,
+                values,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun deleteSmartReminder(id: Long): Boolean {
+        return markReminderDeleted(id)
+    }
+
+    fun updateReminderDeliveryStatus(id: Long, slot: String): Boolean {
+        return try {
+            val db = writableDatabase
+            val item = getSmartReminderById(id) ?: return false
+            val current = item.deliveryStatus
+            val newDeliv = if (current.isBlank()) slot else "$current,$slot"
+            val values = ContentValues().apply {
+                put(COL_REMINDER_DELIVERY_STATUS, newDeliv)
+            }
+            db.update(
+                TABLE_SMART_REMINDERS,
+                values,
+                "$COL_REMINDER_ID = ?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun updateScheduledNotificationIds(id: Long, scheduledIds: String): Boolean {
+        return try {
+            val db = writableDatabase
+            val values = ContentValues().apply {
+                put(COL_REMINDER_SCHEDULED_IDS, scheduledIds)
+            }
+            db.update(
+                TABLE_SMART_REMINDERS,
+                values,
                 "$COL_REMINDER_ID = ?",
                 arrayOf(id.toString())
             ) > 0
@@ -1349,12 +1476,11 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val list = mutableListOf<SmartDeadlineItem>()
         try {
             val db = readableDatabase
-            val now = System.currentTimeMillis()
             val cursor = db.query(
                 TABLE_SMART_REMINDERS,
                 null,
-                "$COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS = ? AND $COL_REMINDER_DETECTED_MILLIS > ?",
-                arrayOf(ReminderStatus.ACCEPTED.name, now.toString()),
+                "$COL_REMINDER_IS_DELETED = 0 AND $COL_REMINDER_IS_COMPLETED = 0 AND $COL_REMINDER_STATUS != ?",
+                arrayOf(ReminderStatus.REJECTED.name),
                 null, null,
                 "$COL_REMINDER_DETECTED_MILLIS ASC"
             )
@@ -1384,13 +1510,41 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val descIdx = cursor.getColumnIndex(COL_REMINDER_DESCRIPTION)
         val description = if (descIdx != -1 && !cursor.isNull(descIdx)) cursor.getString(descIdx) else ""
         val schedIdx = cursor.getColumnIndex(COL_REMINDER_NOTIFICATION_SCHEDULE)
-        val sched = if (schedIdx != -1 && !cursor.isNull(schedIdx)) cursor.getString(schedIdx) else "7,3,1,0"
+        val sched = if (schedIdx != -1 && !cursor.isNull(schedIdx)) cursor.getString(schedIdx) else "AI_9_16"
         val pageSlide = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_PAGE_SLIDE)) ?: "Page 1"
         val confidenceStr = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_CONFIDENCE))
         val statusStr = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMINDER_STATUS))
         val remindAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_REMINDER_REMIND_AT))
         val isCompleted = cursor.getInt(cursor.getColumnIndexOrThrow(COL_REMINDER_IS_COMPLETED)) == 1
         val createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_REMINDER_CREATED_AT))
+
+        val typeIdx = cursor.getColumnIndex(COL_REMINDER_TYPE)
+        val reminderType = if (typeIdx != -1 && !cursor.isNull(typeIdx)) {
+            ReminderType.fromString(cursor.getString(typeIdx))
+        } else {
+            ReminderType.AI
+        }
+
+        val isDelIdx = cursor.getColumnIndex(COL_REMINDER_IS_DELETED)
+        val isDeleted = if (isDelIdx != -1 && !cursor.isNull(isDelIdx)) {
+            cursor.getInt(isDelIdx) == 1
+        } else {
+            false
+        }
+
+        val schedIdsIdx = cursor.getColumnIndex(COL_REMINDER_SCHEDULED_IDS)
+        val scheduledIds = if (schedIdsIdx != -1 && !cursor.isNull(schedIdsIdx)) {
+            cursor.getString(schedIdsIdx)
+        } else {
+            ""
+        }
+
+        val delivIdx = cursor.getColumnIndex(COL_REMINDER_DELIVERY_STATUS)
+        val deliveryStatus = if (delivIdx != -1 && !cursor.isNull(delivIdx)) {
+            cursor.getString(delivIdx)
+        } else {
+            ""
+        }
 
         return SmartDeadlineItem(
             id = id,
@@ -1402,6 +1556,7 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
             detectedDateStr = detectedStr,
             purpose = purpose,
             category = DeadlineCategory.fromString(categoryStr),
+            reminderType = reminderType,
             snippet = snippet,
             description = description,
             pageOrSlide = pageSlide,
@@ -1410,6 +1565,9 @@ class LocalFileDatabaseHelper(context: Context) : SQLiteOpenHelper(
             remindAtMillis = remindAt,
             notificationSchedule = sched,
             isCompleted = isCompleted,
+            isDeleted = isDeleted,
+            scheduledNotificationIds = scheduledIds,
+            deliveryStatus = deliveryStatus,
             createdAt = createdAt
         )
     }

@@ -32,6 +32,7 @@ import com.simats.intellifile.data.manager.SmartDeadlineDetector
 import com.simats.intellifile.data.model.ConfidenceLevel
 import com.simats.intellifile.data.model.DeadlineCategory
 import com.simats.intellifile.data.model.ReminderStatus
+import com.simats.intellifile.data.model.ReminderType
 import com.simats.intellifile.data.model.SmartDeadlineItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,14 +81,18 @@ fun SetReminderBottomSheet(
     }
 
     var deadlineMillis by remember { mutableLongStateOf(defaultTargetCal.timeInMillis) }
-    var reminderHour by remember { mutableIntStateOf(9) }
-    var reminderMinute by remember { mutableIntStateOf(0) }
-
-    // Milestones: 1 day before (10 AM & 4 PM), on deadline day, or custom time
-    var notify1Day by remember { mutableStateOf(existingReminder?.enabledMilestones?.contains(1) ?: true) }
-    var notifyOnDay by remember { mutableStateOf(existingReminder?.enabledMilestones?.contains(0) ?: false) }
-    var notifyCustomTime by remember { mutableStateOf(true) }
-
+    val initialTimeCal = remember(existingReminder) {
+        Calendar.getInstance().apply {
+            if (existingReminder != null && existingReminder.remindAtMillis > 0) {
+                timeInMillis = existingReminder.remindAtMillis
+            } else {
+                set(Calendar.HOUR_OF_DAY, 9)
+                set(Calendar.MINUTE, 0)
+            }
+        }
+    }
+    var reminderHour by remember { mutableIntStateOf(initialTimeCal.get(Calendar.HOUR_OF_DAY)) }
+    var reminderMinute by remember { mutableIntStateOf(initialTimeCal.get(Calendar.MINUTE)) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showCategoryDropdown by remember { mutableStateOf(false) }
     var isAnalyzingWithAi by remember { mutableStateOf(false) }
@@ -637,35 +642,36 @@ fun SetReminderBottomSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Notification Milestones
-            Text(
-                text = "Milestone Notification Alerts",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            // Notification Schedule Info Card (Exact Single Notification Rule for Manual Reminders)
             Card(
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f)),
+                colors = CardDefaults.cardColors(containerColor = primaryColor.copy(alpha = 0.08f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    MilestoneCheckboxRow(
-                        label = "1 day before deadline (10:00 AM & 04:00 PM)",
-                        checked = notify1Day,
-                        onCheckedChange = { notify1Day = it }
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.NotificationsActive,
+                        contentDescription = null,
+                        tint = primaryColor,
+                        modifier = Modifier.size(22.dp)
                     )
-                    MilestoneCheckboxRow(
-                        label = "On deadline day (09:00 AM)",
-                        checked = notifyOnDay,
-                        onCheckedChange = { notifyOnDay = it }
-                    )
-                    MilestoneCheckboxRow(
-                        label = "At custom reminder time ($formattedReminderTime)",
-                        checked = notifyCustomTime,
-                        onCheckedChange = { notifyCustomTime = it }
-                    )
+                    Column {
+                        Text(
+                            text = "Notification Schedule",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "One notification will be sent on $formattedDeadline at $formattedReminderTime.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
                 }
             }
 
@@ -711,11 +717,6 @@ fun SetReminderBottomSheet(
                 Button(
                     onClick = {
                         val finalTitle = title.ifBlank { "Document Deadline" }
-                        val selectedMilestones = mutableListOf<Int>()
-                        if (notify1Day) selectedMilestones.add(1)
-                        if (notifyOnDay) selectedMilestones.add(0)
-
-                        // Compute custom reminder timestamp
                         val remindCal = Calendar.getInstance().apply {
                             timeInMillis = deadlineMillis
                             set(Calendar.HOUR_OF_DAY, reminderHour)
@@ -723,13 +724,6 @@ fun SetReminderBottomSheet(
                             set(Calendar.SECOND, 0)
                             set(Calendar.MILLISECOND, 0)
                         }
-
-                        val scheduleString = if (notify1Day && !notifyOnDay) {
-                            "AI_10_16"
-                        } else {
-                            selectedMilestones.joinToString(",")
-                        }
-                        val customRemindMillis = if (notifyCustomTime) remindCal.timeInMillis else 0L
 
                         val itemToSave = (existingReminder ?: SmartDeadlineItem(
                             vaultDocId = vaultDocId,
@@ -741,17 +735,19 @@ fun SetReminderBottomSheet(
                             purpose = finalTitle,
                             category = selectedCategory,
                             status = ReminderStatus.ACCEPTED,
-                            remindAtMillis = customRemindMillis,
+                            reminderType = ReminderType.MANUAL,
+                            remindAtMillis = remindCal.timeInMillis,
                             description = description,
-                            notificationSchedule = scheduleString
+                            notificationSchedule = "MANUAL"
                         )).copy(
                             purpose = finalTitle,
                             category = selectedCategory,
                             detectedDateMillis = deadlineMillis,
                             detectedDateStr = formattedDeadline,
-                            remindAtMillis = customRemindMillis,
+                            remindAtMillis = remindCal.timeInMillis,
                             description = description,
-                            notificationSchedule = scheduleString,
+                            reminderType = ReminderType.MANUAL,
+                            notificationSchedule = "MANUAL",
                             status = ReminderStatus.ACCEPTED,
                             isCompleted = false
                         )
@@ -777,33 +773,5 @@ fun SetReminderBottomSheet(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MilestoneCheckboxRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(checkedColor = Color(0xFF55A9AF)),
-            modifier = Modifier.size(28.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-        )
     }
 }
