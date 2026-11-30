@@ -183,6 +183,7 @@ import com.simats.intellifile.ui.theme.AppThemeMode
 import com.simats.intellifile.ui.theme.ThemeSettingsScreen
 
 import com.simats.intellifile.ui.storage.PhoneStorageScreen
+import com.simats.intellifile.ui.duplicate.DuplicateFilesScreen
 import com.simats.intellifile.ui.viewer.DocumentViewerScreen
 import com.simats.intellifile.ui.viewer.ppt.PPTViewerScreen
 
@@ -288,6 +289,8 @@ fun MainScreen(
 
     var isPhoneStorageOpen by remember { mutableStateOf(false) }
 
+    var isDuplicateDetectiveOpen by remember { mutableStateOf(false) }
+
 
 
     val tabBackStack = remember { mutableStateListOf(BottomNavItem.HOME) }
@@ -319,17 +322,23 @@ fun MainScreen(
         isFeedbackOpen = false
         isFeedbackSuccessOpen = false
         isPhoneStorageOpen = false
+        isDuplicateDetectiveOpen = false
     }
 
     fun handleGoBack() {
         isVoiceAssistantOpen = false
         when {
+            isShareOpen -> isShareOpen = false
+            isFileSavedSuccessOpen -> isFileSavedSuccessOpen = false
+            isDocumentViewerOpen -> {
+                (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                isDocumentViewerOpen = false
+                selectedDetailFile = null
+            }
+            isDuplicateDetectiveOpen -> isDuplicateDetectiveOpen = false
             isPhoneStorageOpen -> isPhoneStorageOpen = false
             zipToExtract != null -> zipToExtract = null
             activeExtractedFolder != null -> activeExtractedFolder = null
-            isShareOpen -> isShareOpen = false
-            isFileSavedSuccessOpen -> isFileSavedSuccessOpen = false
-            isDocumentViewerOpen -> isDocumentViewerOpen = false
             isFeedbackSuccessOpen -> isFeedbackSuccessOpen = false
             isFeedbackOpen -> isFeedbackOpen = false
             isContactSuccessOpen -> isContactSuccessOpen = false
@@ -362,7 +371,7 @@ fun MainScreen(
             isDocumentViewerOpen || isFileSavedSuccessOpen || isShareOpen || isFilePermissionsOpen ||
             isNotificationsOpen || isAppLockSettingsOpen || isThemeOpen || isAboutOpen ||
             isHelpSupportOpen || isContactSupportOpen || isContactSuccessOpen ||
-            isFeedbackOpen || isFeedbackSuccessOpen
+            isFeedbackOpen || isFeedbackSuccessOpen || isDuplicateDetectiveOpen || isPhoneStorageOpen
 
     // System Back Press Handler
     BackHandler(
@@ -398,13 +407,15 @@ fun MainScreen(
 
         val currentNavigationKey = when {
 
-            isPhoneStorageOpen -> "phone_storage"
-
             isShareOpen -> "share"
 
             isFileSavedSuccessOpen -> "file_saved_success"
 
             isDocumentViewerOpen -> "document_viewer"
+
+            isDuplicateDetectiveOpen -> "duplicate_detective"
+
+            isPhoneStorageOpen -> "phone_storage"
 
             isFeedbackSuccessOpen -> "feedback_success"
 
@@ -480,6 +491,10 @@ fun MainScreen(
             ) { navKey ->
 
                 when (navKey) {
+
+                    "duplicate_detective" -> DuplicateFilesScreen(
+                        onBackClick = { isDuplicateDetectiveOpen = false }
+                    )
 
                     "phone_storage" -> PhoneStorageScreen(
                         onBackClick = { isPhoneStorageOpen = false }
@@ -1096,6 +1111,9 @@ fun MainScreen(
                                                         },
                                                         onPhoneStorageClick = {
                                                             isPhoneStorageOpen = true
+                                                        },
+                                                        onDuplicateDetectiveClick = {
+                                                            isDuplicateDetectiveOpen = true
                                                         }
                                                     )
 

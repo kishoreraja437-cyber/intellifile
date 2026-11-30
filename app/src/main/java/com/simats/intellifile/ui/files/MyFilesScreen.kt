@@ -94,6 +94,9 @@ import com.simats.intellifile.data.manager.LocalFileManager
 import com.simats.intellifile.data.model.DocumentDto
 import com.simats.intellifile.data.model.LocalFileItem
 import com.simats.intellifile.data.repository.DocumentRepository
+import com.simats.intellifile.data.manager.DuplicateDetectionManager
+import com.simats.intellifile.data.model.DuplicateScanSummary
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Psychology
@@ -122,7 +125,8 @@ fun MyFilesScreen(
     onOpenFile: (FileDetailData) -> Unit = {},
     onOpenExtractedFolder: (File) -> Unit = {},
     onExtractZip: (FileDetailData) -> Unit = {},
-    onPhoneStorageClick: () -> Unit = {}
+    onPhoneStorageClick: () -> Unit = {},
+    onDuplicateDetectiveClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -164,6 +168,24 @@ fun MyFilesScreen(
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var realFiles by remember { mutableStateOf<List<LocalFileItem>>(emptyList()) }
     var isLoadingDeviceFiles by remember { mutableStateOf(true) }
+
+    // Duplicate File Detective Summary State
+    var duplicateScanSummary by remember {
+        mutableStateOf(DuplicateDetectionManager.getSavedScanSummary(context))
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                duplicateScanSummary = DuplicateDetectionManager.getSavedScanSummary(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val extractedFolders = remember(refreshTrigger, priorityUpdateVersion) {
         dbHelper.getAllExtractedFolders()
@@ -276,6 +298,7 @@ fun MyFilesScreen(
     LaunchedEffect(refreshTrigger, priorityUpdateVersion) {
         isLoadingDeviceFiles = true
         loadVault()
+        duplicateScanSummary = DuplicateDetectionManager.getSavedScanSummary(context)
         val loaded = withContext(Dispatchers.IO) {
             LocalFileManager.getDeviceFiles(context, forceRefresh = true)
         }
@@ -1282,6 +1305,15 @@ fun MyFilesScreen(
                                     onClick = { onQuickAccessClick(PriorityLevel.LOW) }
                                 )
                             }
+                        }
+
+                        // Duplicate File Detective Section
+                        item {
+                            DuplicateFileDetectiveCard(
+                                summary = duplicateScanSummary,
+                                onCardClick = onDuplicateDetectiveClick,
+                                onScanNowClick = onDuplicateDetectiveClick
+                            )
                         }
 
                         // Extracted ZIP Archives & Folder Browser Section
@@ -2422,6 +2454,8 @@ fun QuickAccessCard(
     }
 }
 
+
+
 // Backward-compatible overload
 @Composable
 fun QuickAccessCard(
@@ -2477,6 +2511,154 @@ fun QuickAccessCard(
         )
     }
 }
+
+/**
+ * Duplicate File Detective Card displayed on the My Files screen.
+ * Placed below Quick Access and above Extracted Folders.
+ */
+@Composable
+fun DuplicateFileDetectiveCard(
+    summary: DuplicateScanSummary,
+    onCardClick: () -> Unit,
+    onScanNowClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onCardClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Header Row: Icon + Title + Description
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFFE0F2F1)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = "Duplicate File Detective",
+                        tint = Color(0xFF55A9AF), // AppPrimary
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Duplicate File Detective",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF111827)
+                    )
+                    Text(
+                        text = "Find and manage duplicate files.",
+                        fontSize = 12.sp,
+                        color = Color(0xFF6B7280)
+                    )
+                }
+            }
+
+            // Status Metrics Row: Last scan, Duplicates count, Potential savings
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF8FAFC))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Last Scan",
+                        fontSize = 11.sp,
+                        color = Color(0xFF94A3B8)
+                    )
+                    Text(
+                        text = if (summary.isScanned) summary.lastScanFormatted else "Never scanned",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF334155)
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Duplicates",
+                        fontSize = 11.sp,
+                        color = Color(0xFF94A3B8)
+                    )
+                    Text(
+                        text = if (summary.isScanned) "${summary.totalGroups} groups" else "—",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (summary.isScanned && summary.totalGroups > 0) Color(0xFFE53935) else Color(0xFF334155)
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Potential Savings",
+                        fontSize = 11.sp,
+                        color = Color(0xFF94A3B8)
+                    )
+                    Text(
+                        text = if (summary.isScanned) summary.potentialSavingsFormatted else "—",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (summary.isScanned && summary.potentialSavingsBytes > 0) Color(0xFF55A9AF) else Color(0xFF334155)
+                    )
+                }
+            }
+
+            // Bottom Action Row: Scan Now Button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Button(
+                    onClick = onScanNowClick,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF55A9AF))
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Scan Now",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+
 
 
 
