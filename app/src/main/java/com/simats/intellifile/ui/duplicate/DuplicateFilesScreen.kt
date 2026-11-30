@@ -14,6 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,6 +86,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -1058,21 +1060,16 @@ fun DuplicateGroupCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Category Icon
-                    Box(
+                    // Category Icon - Reusing Home Screen Recent Files Logo
+                    val groupExt = if (group.extension.isNotBlank()) group.extension else group.representativeName.substringAfterLast('.', "")
+                    val groupIconRes = LocalFileManager.resolveIconResId(groupExt)
+                    Image(
+                        painter = painterResource(id = groupIconRes),
+                        contentDescription = "${group.extension} File Icon",
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF1F5F9)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = group.extension.take(4),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppPrimary
-                        )
-                    }
+                            .clip(RoundedCornerShape(10.dp))
+                    )
 
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -1175,7 +1172,20 @@ fun DuplicateCopyRow(
                 )
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val copyExt = if (copy.extension.isNotBlank()) copy.extension else copy.name.substringAfterLast('.', "")
+            val copyIconRes = LocalFileManager.resolveIconResId(copyExt)
+            Image(
+                painter = painterResource(id = copyIconRes),
+                contentDescription = "${copy.extension} File Icon",
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
