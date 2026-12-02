@@ -230,13 +230,13 @@ fun ProfileScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 10.dp),
+                    .padding(top = 8.dp, bottom = 4.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 IconButton(
                     onClick = onBackClick,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(cardSurface)
                         .border(1.dp, cardBorderColor, CircleShape)
@@ -245,7 +245,7 @@ fun ProfileScreen(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = darkTealText,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
@@ -255,7 +255,7 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = "Profile",
-                        fontSize = 20.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = darkTealText
                     )
@@ -263,7 +263,7 @@ fun ProfileScreen(
 
                 AnimatedMicrophoneButton(
                     onClick = onMicClick,
-                    buttonSize = 38.dp,
+                    buttonSize = 36.dp,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
@@ -276,9 +276,9 @@ fun ProfileScreen(
                         .clip(RoundedCornerShape(2.dp)),
                     color = duskyAqua
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             } else {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
 
             // User Avatar & Identity Section
@@ -292,12 +292,12 @@ fun ProfileScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(106.dp)
+                            .size(82.dp)
                             .shadow(4.dp, CircleShape, ambientColor = duskyAqua.copy(alpha = 0.2f))
                             .clip(CircleShape)
                             .background(Color.White)
-                            .border(2.5.dp, duskyAqua.copy(alpha = 0.45f), CircleShape)
-                            .padding(3.dp)
+                            .border(2.dp, duskyAqua.copy(alpha = 0.45f), CircleShape)
+                            .padding(2.5.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFE3F4F5)),
                         contentAlignment = Alignment.Center
@@ -344,7 +344,7 @@ fun ProfileScreen(
                                 painter = painterResource(id = R.drawable.human),
                                 contentDescription = "User Avatar",
                                 modifier = Modifier
-                                    .size(78.dp)
+                                    .size(62.dp)
                                     .clip(CircleShape)
                             )
                         }
@@ -353,7 +353,7 @@ fun ProfileScreen(
                     // Camera Icon Overlay Badge
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(28.dp)
                             .shadow(2.dp, CircleShape)
                             .clip(CircleShape)
                             .background(duskyAqua)
@@ -365,12 +365,12 @@ fun ProfileScreen(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = "Change Profile Picture",
                             tint = Color.White,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -378,11 +378,11 @@ fun ProfileScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { showEditProfileDialog = true }
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .padding(horizontal = 8.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = currentName,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = darkTealText,
                         maxLines = 1,
@@ -395,15 +395,15 @@ fun ProfileScreen(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit Name",
                         tint = duskyAqua,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
                     text = currentEmail,
-                    fontSize = 13.5.sp,
+                    fontSize = 12.5.sp,
                     color = mutedTealText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -411,12 +411,12 @@ fun ProfileScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Profile Settings Card (6 Settings)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = cardSurface,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, cardBorderColor)
@@ -424,7 +424,7 @@ fun ProfileScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = 2.dp)
                 ) {
                     ProfileOptionRow(
                         icon = Icons.Outlined.ManageAccounts,
@@ -482,7 +482,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onThemeClick() }
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -492,8 +492,8 @@ fun ProfileScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(Color(0xFFEFEBFB)),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -501,25 +501,24 @@ fun ProfileScreen(
                                     imageVector = Icons.Outlined.DarkMode,
                                     contentDescription = "Theme",
                                     tint = Color(0xFF6D5BD0),
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
 
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Theme",
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = darkTealText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Choose your app appearance",
-                                    fontSize = 12.sp,
+                                    fontSize = 11.sp,
                                     color = mutedTealText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -536,14 +535,14 @@ fun ProfileScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(Color(0xFFE6F5F6))
-                                    .border(1.dp, Color(0xFFBFE4E7), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                                    .border(1.dp, Color(0xFFBFE4E7), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = if (isDarkMode) "Dark" else "Light",
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = deepTeal
                                 )
@@ -552,7 +551,7 @@ fun ProfileScreen(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "Navigate",
                                 tint = mutedTealText.copy(alpha = 0.7f),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -593,19 +592,19 @@ fun ProfileScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Wide Rounded Logout Button with Subtle Dusky Aqua-to-Teal Horizontal Gradient
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(48.dp)
                     .shadow(
                         elevation = 3.dp,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         ambientColor = duskyAqua.copy(alpha = 0.3f)
                     )
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(duskyAqua, deepTeal)
@@ -622,21 +621,21 @@ fun ProfileScreen(
                         imageVector = Icons.AutoMirrored.Filled.Logout,
                         contentDescription = "Logout",
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
                         text = "Logout",
-                        fontSize = 15.5.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -1156,7 +1155,7 @@ fun ProfileOptionRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1166,8 +1165,8 @@ fun ProfileOptionRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(iconBgColor),
                 contentAlignment = Alignment.Center
             ) {
@@ -1175,26 +1174,25 @@ fun ProfileOptionRow(
                     imageVector = icon,
                     contentDescription = label,
                     tint = iconTint,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (subtitle.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = subtitle,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         color = subtitleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1209,7 +1207,7 @@ fun ProfileOptionRow(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = "Navigate",
             tint = subtitleColor.copy(alpha = 0.7f),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }
