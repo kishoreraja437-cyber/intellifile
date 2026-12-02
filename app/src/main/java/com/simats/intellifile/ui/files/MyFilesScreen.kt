@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.FolderZip
@@ -47,6 +48,7 @@ import java.io.File
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
 import com.simats.intellifile.R
@@ -2377,109 +2379,232 @@ fun DuplicateFileDetectiveCard(
     onCardClick: () -> Unit,
     onScanNowClick: () -> Unit
 ) {
+    val duskyAqua = Color(0xFF55A9AF)
+    val deepAqua = Color(0xFF358389)
+    val cyanAccent = Color(0xFF22B8CF)
+    val cardBorderAqua = Color(0xFF55A9AF)
+    val softAquaBorder = Color(0xFFD5ECEE)
+    val titleTeal = Color(0xFF183A3C)
+    val subtitleTeal = Color(0xFF537779)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = 6.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = duskyAqua.copy(alpha = 0.25f),
+                spotColor = cyanAccent.copy(alpha = 0.20f)
+            )
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onCardClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(2.dp),
-        border = BorderStroke(1.5.dp, Color(0xFF55A9AF))
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.5.dp, cardBorderAqua)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .background(Color.White)
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header Row: Icon + Title + Description
+            // Header Row: Creative Document & Magnifying Glass Illustration + Title + Subtitle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Creative Document & Magnifying Glass Illustration in Dusky Aqua & Cyan Shades
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFFE0F2F1)),
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFFE7F7F8), Color(0xFFD7F2F5))
+                            )
+                        )
+                        .border(1.dp, Color(0xFFBDE6EA), RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
-                        contentDescription = "Duplicate File Detective",
-                        tint = Color(0xFF55A9AF), // AppPrimary
-                        modifier = Modifier.size(24.dp)
+                    // Back duplicate sheet offset
+                    Box(
+                        modifier = Modifier
+                            .offset(x = (-4).dp, y = (-3).dp)
+                            .size(width = 24.dp, height = 28.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFFBDE6EA))
                     )
+                    // Front white document sheet with aqua outline & lines
+                    Box(
+                        modifier = Modifier
+                            .offset(x = (-1).dp, y = 1.dp)
+                            .size(width = 25.dp, height = 30.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White)
+                            .border(1.2.dp, duskyAqua, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.TopStart
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(cyanAccent)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.75f)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(duskyAqua.copy(alpha = 0.6f))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.55f)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(duskyAqua.copy(alpha = 0.4f))
+                            )
+                        }
+                    }
+
+                    // Magnifying Glass Overlay Badge
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(4.dp)
+                            .size(24.dp)
+                            .shadow(2.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(cyanAccent, duskyAqua)
+                                )
+                            )
+                            .border(1.5.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Duplicate File Detective",
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = "Duplicate File Detective",
-                        fontSize = 16.sp,
+                        fontSize = 16.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827)
+                        color = titleTeal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Find and manage duplicate files.",
+                        text = "Find and manage duplicate files to save storage space.",
                         fontSize = 12.sp,
-                        color = Color(0xFF6B7280)
+                        lineHeight = 16.sp,
+                        color = subtitleTeal
                     )
                 }
             }
 
-            // Status Metrics Row: Last scan, Duplicates count, Potential savings
+            // Statistics Strip: Last Scan, Duplicate Groups, Potential Savings
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF8FAFC))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF6FBFB))
+                    .border(1.dp, softAquaBorder, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(
+                    modifier = Modifier.weight(1.1f),
+                    horizontalAlignment = Alignment.Start
+                ) {
                     Text(
                         text = "Last Scan",
-                        fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = subtitleTeal
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (summary.isScanned) summary.lastScanFormatted else "Never scanned",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF334155)
+                        color = titleTeal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(softAquaBorder)
+                )
+
+                Column(
+                    modifier = Modifier.weight(0.95f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text(
-                        text = "Duplicates",
-                        fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        text = "Duplicate Groups",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = subtitleTeal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (summary.isScanned) "${summary.totalGroups} groups" else "—",
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (summary.isScanned && summary.totalGroups > 0) Color(0xFFE53935) else Color(0xFF334155)
+                        color = if (summary.isScanned && summary.totalGroups > 0) Color(0xFFE53935) else titleTeal,
+                        maxLines = 1
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.End) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(softAquaBorder)
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.End
+                ) {
                     Text(
                         text = "Potential Savings",
-                        fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = deepAqua,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (summary.isScanned) summary.potentialSavingsFormatted else "—",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (summary.isScanned && summary.potentialSavingsBytes > 0) Color(0xFF55A9AF) else Color(0xFF334155)
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = duskyAqua,
+                        maxLines = 1
                     )
                 }
             }
@@ -2492,18 +2617,23 @@ fun DuplicateFileDetectiveCard(
                 Button(
                     onClick = onScanNowClick,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF55A9AF))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = duskyAqua,
+                        contentColor = Color.White
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                        imageVector = Icons.Default.DocumentScanner,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(17.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Scan Now",
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
