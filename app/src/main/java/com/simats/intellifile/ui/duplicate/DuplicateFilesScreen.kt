@@ -963,7 +963,9 @@ fun FilterChipsRow(
             .horizontalScroll(scrollState),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        DuplicateCategory.entries.forEach { category ->
+        DuplicateCategory.entries
+            .filter { it != DuplicateCategory.DOCUMENTS }
+            .forEach { category ->
             val count = if (category == DuplicateCategory.ALL) groups.size
             else groups.count { DuplicateDetectionManager.matchesFilter(it, category) }
 
