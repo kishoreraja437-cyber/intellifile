@@ -7,12 +7,10 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,24 +19,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import com.simats.intellifile.ui.common.AnimatedMicrophoneButton
-import com.simats.intellifile.ui.common.DraggableScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.HeadsetMic
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Visibility
@@ -47,6 +42,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -207,30 +205,47 @@ fun ProfileScreen(
         )
     }
 
+    val duskyAqua = Color(0xFF55A9AF)
+    val deepTeal = Color(0xFF36848A)
+    val darkTealText = if (isDarkMode) MaterialTheme.colorScheme.onBackground else Color(0xFF183A3C)
+    val mutedTealText = if (isDarkMode) MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f) else Color(0xFF537779)
+    val screenBackground = if (isDarkMode) MaterialTheme.colorScheme.background else Color(0xFFF1F9F9)
+    val cardSurface = if (isDarkMode) MaterialTheme.colorScheme.surface else Color.White
+    val cardBorderColor = if (isDarkMode) MaterialTheme.colorScheme.outline.copy(alpha = 0.25f) else Color(0xFFDCEFEF)
+    val dividerColor = if (isDarkMode) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f) else Color(0xFFF0F6F6)
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(screenBackground)
     ) {
         val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
                 .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp)
         ) {
             // Top Header Bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 12.dp),
+                    .padding(top = 12.dp, bottom = 10.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                IconButton(onClick = onBackClick) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(cardSurface)
+                        .border(1.dp, cardBorderColor, CircleShape)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = darkTealText,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
@@ -242,13 +257,13 @@ fun ProfileScreen(
                         text = "Profile",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = darkTealText
                     )
                 }
 
                 AnimatedMicrophoneButton(
                     onClick = onMicClick,
-                    buttonSize = 36.dp,
+                    buttonSize = 38.dp,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
@@ -257,15 +272,16 @@ fun ProfileScreen(
                 LinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(3.dp),
-                    color = MaterialTheme.colorScheme.primary
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = duskyAqua
                 )
-                Spacer(modifier = Modifier.height(13.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             } else {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
-            // User Avatar Section
+            // User Avatar & Identity Section
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -276,9 +292,14 @@ fun ProfileScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(100.dp)
+                            .size(106.dp)
+                            .shadow(4.dp, CircleShape, ambientColor = duskyAqua.copy(alpha = 0.2f))
                             .clip(CircleShape)
-                            .background(Color(0xFFE0E7FF)),
+                            .background(Color.White)
+                            .border(2.5.dp, duskyAqua.copy(alpha = 0.45f), CircleShape)
+                            .padding(3.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE3F4F5)),
                         contentAlignment = Alignment.Center
                     ) {
                         val customBitmap = remember(selectedAvatarUri) {
@@ -304,7 +325,7 @@ fun ProfileScreen(
                                 contentDescription = "User Avatar",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(100.dp)
+                                    .fillMaxSize()
                                     .clip(CircleShape)
                             )
                         } else if (!profileImageUrl.isNullOrBlank()) {
@@ -315,7 +336,7 @@ fun ProfileScreen(
                                 placeholder = painterResource(id = R.drawable.human),
                                 error = painterResource(id = R.drawable.human),
                                 modifier = Modifier
-                                    .size(100.dp)
+                                    .fillMaxSize()
                                     .clip(CircleShape)
                             )
                         } else {
@@ -323,7 +344,7 @@ fun ProfileScreen(
                                 painter = painterResource(id = R.drawable.human),
                                 contentDescription = "User Avatar",
                                 modifier = Modifier
-                                    .size(80.dp)
+                                    .size(78.dp)
                                     .clip(CircleShape)
                             )
                         }
@@ -332,9 +353,11 @@ fun ProfileScreen(
                     // Camera Icon Overlay Badge
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
+                            .shadow(2.dp, CircleShape)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(duskyAqua)
+                            .border(2.dp, Color.White, CircleShape)
                             .clickable { showCameraPhotoPicker = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -342,7 +365,7 @@ fun ProfileScreen(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = "Change Profile Picture",
                             tint = Color.White,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                 }
@@ -351,13 +374,19 @@ fun ProfileScreen(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { showEditProfileDialog = true }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = currentName,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = darkTealText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     Spacer(modifier = Modifier.width(6.dp))
@@ -365,150 +394,249 @@ fun ProfileScreen(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit Name",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clickable { showEditProfileDialog = true }
+                        tint = duskyAqua,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
                 Text(
                     text = currentEmail,
-                    fontSize = 14.sp,
-                    color = Color(0xFF6B7280),
+                    fontSize = 13.5.sp,
+                    color = mutedTealText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable { showEditProfileDialog = true }
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Settings Options Menu Card
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(vertical = 6.dp)
+            // Profile Settings Card (6 Settings)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = cardSurface,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, cardBorderColor)
             ) {
-                ProfileOptionRow(
-                    icon = Icons.Outlined.Edit,
-                    label = "Edit Profile",
-                    onClick = { showEditProfileDialog = true }
-                )
-
-                HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-
-                ProfileOptionRow(
-                    icon = Icons.Outlined.Lock,
-                    label = "File Permissions",
-                    onClick = onFilePermissionsClick
-                )
-
-                HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-
-                ProfileOptionRow(
-                    icon = Icons.Outlined.Notifications,
-                    label = "Notifications",
-                    onClick = onNotificationsClick
-                )
-
-                HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-
-                // Theme Toggle Item
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onThemeClick() }
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(vertical = 6.dp)
                 ) {
+                    ProfileOptionRow(
+                        icon = Icons.Outlined.ManageAccounts,
+                        iconBgColor = Color(0xFFE4F4F5),
+                        iconTint = Color(0xFF3D8E94),
+                        label = "Edit Profile",
+                        subtitle = "Update your personal details",
+                        titleColor = darkTealText,
+                        subtitleColor = mutedTealText,
+                        onClick = { showEditProfileDialog = true }
+                    )
+
+                    HorizontalDivider(
+                        color = dividerColor,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+
+                    ProfileOptionRow(
+                        icon = Icons.Outlined.Lock,
+                        iconBgColor = Color(0xFFE6F7F1),
+                        iconTint = Color(0xFF0D9488),
+                        label = "File Permissions",
+                        subtitle = "Manage document access",
+                        titleColor = darkTealText,
+                        subtitleColor = mutedTealText,
+                        onClick = onFilePermissionsClick
+                    )
+
+                    HorizontalDivider(
+                        color = dividerColor,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+
+                    ProfileOptionRow(
+                        icon = Icons.Outlined.Notifications,
+                        iconBgColor = Color(0xFFE8F3FD),
+                        iconTint = Color(0xFF2563EB),
+                        label = "Notifications",
+                        subtitle = "Set reminder & alert preferences",
+                        titleColor = darkTealText,
+                        subtitleColor = mutedTealText,
+                        onClick = onNotificationsClick
+                    )
+
+                    HorizontalDivider(
+                        color = dividerColor,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+
+                    // Theme Setting Row with Existing Light/Dark Selector Pill
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DarkMode,
-                            contentDescription = "Theme",
-                            tint = Color(0xFF374151),
-                            modifier = Modifier.size(22.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        Text(
-                            text = "Theme",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF111827)
-                        )
-                    }
-
-                    // Theme State Pill
-                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .fillMaxWidth()
+                            .clickable { onThemeClick() }
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = if (isDarkMode) "Dark" else "Light",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFEFEBFB)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DarkMode,
+                                    contentDescription = "Theme",
+                                    tint = Color(0xFF6D5BD0),
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Theme",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = darkTealText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Choose your app appearance",
+                                    fontSize = 12.sp,
+                                    color = mutedTealText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // Light / Dark Theme Selector Pill
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFE6F5F6))
+                                    .border(1.dp, Color(0xFFBFE4E7), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = if (isDarkMode) "Dark" else "Light",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = deepTeal
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Navigate",
+                                tint = mutedTealText.copy(alpha = 0.7f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
+
+                    HorizontalDivider(
+                        color = dividerColor,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+
+                    ProfileOptionRow(
+                        icon = Icons.Outlined.Info,
+                        iconBgColor = Color(0xFFFEF3E2),
+                        iconTint = Color(0xFFD97706),
+                        label = "About IntelliFile",
+                        subtitle = "App version, features & more",
+                        titleColor = darkTealText,
+                        subtitleColor = mutedTealText,
+                        onClick = onAboutClick
+                    )
+
+                    HorizontalDivider(
+                        color = dividerColor,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+
+                    ProfileOptionRow(
+                        icon = Icons.Outlined.HeadsetMic,
+                        iconBgColor = Color(0xFFFCEEF2),
+                        iconTint = Color(0xFFE11D48),
+                        label = "Help & Support",
+                        subtitle = "FAQs, guides & contact support",
+                        titleColor = darkTealText,
+                        subtitleColor = mutedTealText,
+                        onClick = onHelpSupportClick
+                    )
                 }
-
-                HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-
-                ProfileOptionRow(
-                    icon = Icons.Outlined.Info,
-                    label = "About IntelliFile",
-                    onClick = onAboutClick
-                )
-
-                HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-
-                ProfileOptionRow(
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                    label = "Help & Support",
-                    onClick = onHelpSupportClick
-                )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Logout Button
-            Row(
+            // Wide Rounded Logout Button with Subtle Dusky Aqua-to-Teal Horizontal Gradient
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)
+                    .shadow(
+                        elevation = 3.dp,
+                        shape = RoundedCornerShape(18.dp),
+                        ambientColor = duskyAqua.copy(alpha = 0.3f)
+                    )
                     .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(duskyAqua, deepTeal)
+                        )
+                    )
                     .clickable { showLogoutDialog = true },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = "Logout",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = "Logout",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
 
-                Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
-                Text(
-                    text = "Logout",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                    Text(
+                        text = "Logout",
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
@@ -1015,50 +1143,72 @@ fun ViewProfilePhotoDialog(
 @Composable
 fun ProfileOptionRow(
     icon: ImageVector,
+    iconBgColor: Color = Color(0xFFE4F4F5),
+    iconTint: Color = Color(0xFF3D8E94),
     label: String,
+    subtitle: String = "",
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var isPressed by remember { mutableStateOf(false) }
-    val rowScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.98f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "rowScale"
-    )
-
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer(scaleX = rowScale, scaleY = rowScale)
             .clickable { onClick() }
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(iconBgColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
-            Text(
-                text = label,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        fontSize = 12.sp,
+                        color = subtitleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
+
+        Spacer(modifier = Modifier.width(8.dp))
 
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = "Navigate",
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            tint = subtitleColor.copy(alpha = 0.7f),
             modifier = Modifier.size(20.dp)
         )
     }
