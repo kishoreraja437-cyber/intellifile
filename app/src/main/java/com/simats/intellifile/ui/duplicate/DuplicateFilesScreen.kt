@@ -964,7 +964,11 @@ fun FilterChipsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         DuplicateCategory.entries
-            .filter { it != DuplicateCategory.DOCUMENTS }
+            .filter {
+                it != DuplicateCategory.DOCUMENTS &&
+                    it != DuplicateCategory.EXCEL &&
+                    it != DuplicateCategory.OTHER
+            }
             .forEach { category ->
             val count = if (category == DuplicateCategory.ALL) groups.size
             else groups.count { DuplicateDetectionManager.matchesFilter(it, category) }
