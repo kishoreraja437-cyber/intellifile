@@ -41,6 +41,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,20 +97,77 @@ fun SetReminderBottomSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showCategoryDropdown by remember { mutableStateOf(false) }
     var isAnalyzingWithAi by remember { mutableStateOf(false) }
+    var aiSuggestedItems by remember { mutableStateOf<List<SmartDeadlineItem>>(emptyList()) }
+    var selectedSuggestionIndex by remember { mutableIntStateOf(0) }
     var aiSuggestedItem by remember { mutableStateOf<SmartDeadlineItem?>(null) }
+
+    fun applyAiSuggestion(item: SmartDeadlineItem, toastMsg: String? = null) {
+        title = item.purpose
+        selectedCategory = item.category
+        deadlineMillis = item.detectedDateMillis
+        if (item.remindAtMillis > 0L) {
+            val timeCal = Calendar.getInstance().apply {
+                timeInMillis = item.remindAtMillis
+            }
+            reminderHour = timeCal.get(Calendar.HOUR_OF_DAY)
+            reminderMinute = timeCal.get(Calendar.MINUTE)
+        }
+        val autoDesc = when {
+            item.description.isNotBlank() -> item.description
+            item.snippet.isNotBlank() -> "Scanned from ${item.pageOrSlide}: \"${item.snippet}\""
+            else -> ""
+        }
+        if (autoDesc.isNotBlank()) {
+            description = autoDesc
+        }
+        if (!toastMsg.isNullOrBlank()) {
+            Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun runAiDocumentScan() {
+        if (isAnalyzingWithAi) return
+        isAnalyzingWithAi = true
+        scope.launch {
+            val items = withContext(Dispatchers.IO) {
+                SmartDeadlineDetector.analyzeDocument(
+                    context = context,
+                    uriString = fileUriString,
+                    filePath = filePath,
+                    fileName = fileName,
+                    vaultDocId = vaultDocId
+                )
+            }
+            isAnalyzingWithAi = false
+            if (items.isNotEmpty()) {
+                aiSuggestedItems = items
+                selectedSuggestionIndex = 0
+                val topItem = items.first()
+                aiSuggestedItem = topItem
+                applyAiSuggestion(topItem, "AI filled details: ${topItem.purpose}")
+            } else {
+                Toast.makeText(
+                    context,
+                    "No explicit deadlines found in document. You can set one manually below.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     // Check if an AI deadline was already detected in database for this document
     LaunchedEffect(fileName, vaultDocId) {
         val existingDbReminders = withContext(Dispatchers.IO) {
             dbHelper.getRemindersForFile(filePath.ifBlank { fileUriString }, fileName, vaultDocId)
         }
-        val firstWithSnippet = existingDbReminders.firstOrNull { it.snippet.isNotBlank() }
+        val withSnippets = existingDbReminders.filter { it.snippet.isNotBlank() }
+        val firstWithSnippet = withSnippets.firstOrNull()
         if (firstWithSnippet != null && existingReminder == null) {
+            aiSuggestedItems = withSnippets
+            selectedSuggestionIndex = 0
             aiSuggestedItem = firstWithSnippet
             if (title.isBlank()) {
-                title = firstWithSnippet.purpose
-                selectedCategory = firstWithSnippet.category
-                deadlineMillis = firstWithSnippet.detectedDateMillis
+                applyAiSuggestion(firstWithSnippet)
             }
         }
     }
@@ -156,20 +214,32 @@ fun SetReminderBottomSheet(
 
     // Date Picker Dialog
     if (showDatePicker) {
+        val localCal = Calendar.getInstance().apply { timeInMillis = deadlineMillis }
+        val utcInitMillis = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(localCal.get(Calendar.YEAR), localCal.get(Calendar.MONTH), localCal.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
+        }.timeInMillis
+
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = deadlineMillis
+            initialSelectedDateMillis = utcInitMillis
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        datePickerState.selectedDateMillis?.let {
+                        datePickerState.selectedDateMillis?.let { pickedUtcMillis ->
+                            val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                                timeInMillis = pickedUtcMillis
+                            }
                             val cal = Calendar.getInstance().apply {
-                                timeInMillis = it
+                                set(Calendar.YEAR, utcCal.get(Calendar.YEAR))
+                                set(Calendar.MONTH, utcCal.get(Calendar.MONTH))
+                                set(Calendar.DAY_OF_MONTH, utcCal.get(Calendar.DAY_OF_MONTH))
                                 set(Calendar.HOUR_OF_DAY, 23)
                                 set(Calendar.MINUTE, 59)
                                 set(Calendar.SECOND, 59)
+                                set(Calendar.MILLISECOND, 999)
                             }
                             deadlineMillis = cal.timeInMillis
                         }
@@ -310,8 +380,8 @@ fun SetReminderBottomSheet(
                 }
             }
 
-            // AI Smart Detection Section
-            if (aiSuggestedItem != null && existingReminder == null) {
+            // AI Smart Detection Section (Available for both IntelliSpace and Device documents)
+            if (aiSuggestedItem != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Card(
                     shape = RoundedCornerShape(12.dp),
@@ -341,7 +411,11 @@ fun SetReminderBottomSheet(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "AI Detected Deadline",
+                                    text = if (aiSuggestedItems.size > 1) {
+                                        "AI Detected (${selectedSuggestionIndex + 1}/${aiSuggestedItems.size})"
+                                    } else {
+                                        "AI Detected Deadline"
+                                    },
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = primaryColor
@@ -356,7 +430,7 @@ fun SetReminderBottomSheet(
                         }
 
                         Text(
-                            text = "${aiSuggestedItem!!.purpose} • ${aiSuggestedItem!!.formattedDeadlineDate}",
+                            text = "${aiSuggestedItem!!.purpose} • ${aiSuggestedItem!!.formattedDeadlineDate} • ${aiSuggestedItem!!.formattedReminderTime}",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -372,51 +446,63 @@ fun SetReminderBottomSheet(
                             )
                         }
 
-                        Button(
-                            onClick = {
-                                title = aiSuggestedItem!!.purpose
-                                selectedCategory = aiSuggestedItem!!.category
-                                deadlineMillis = aiSuggestedItem!!.detectedDateMillis
-                                Toast.makeText(context, "Applied AI suggested deadline", Toast.LENGTH_SHORT).show()
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.align(Alignment.End)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Use Suggestion", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(
+                                    onClick = { runAiDocumentScan() },
+                                    enabled = !isAnalyzingWithAi,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    if (isAnalyzingWithAi) {
+                                        CircularProgressIndicator(modifier = Modifier.size(12.dp), color = primaryColor, strokeWidth = 2.dp)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Scanning...", fontSize = 11.sp, color = primaryColor)
+                                    } else {
+                                        Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = primaryColor, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Re-scan", fontSize = 11.sp, color = primaryColor, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+
+                                if (aiSuggestedItems.size > 1) {
+                                    TextButton(
+                                        onClick = {
+                                            val nextIdx = (selectedSuggestionIndex + 1) % aiSuggestedItems.size
+                                            selectedSuggestionIndex = nextIdx
+                                            val nextItem = aiSuggestedItems[nextIdx]
+                                            aiSuggestedItem = nextItem
+                                            applyAiSuggestion(nextItem, "Switched to: ${nextItem.purpose}")
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("Next Date", fontSize = 11.sp, color = primaryColor, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    applyAiSuggestion(aiSuggestedItem!!, "Applied AI suggested deadline")
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text("Use Suggestion", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
-            } else if (isVaultSynced && existingReminder == null && aiSuggestedItem == null) {
-                // If file is in IntelliSpace but no deadline recorded yet, offer AI Scan
+            } else {
+                // Offer AI Scan for Deadlines on any document
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
-                    onClick = {
-                        isAnalyzingWithAi = true
-                        scope.launch {
-                            val items = withContext(Dispatchers.IO) {
-                                SmartDeadlineDetector.analyzeDocument(
-                                    context = context,
-                                    uriString = fileUriString,
-                                    filePath = filePath,
-                                    fileName = fileName,
-                                    vaultDocId = vaultDocId
-                                )
-                            }
-                            isAnalyzingWithAi = false
-                            if (items.isNotEmpty()) {
-                                val topItem = items.first()
-                                aiSuggestedItem = topItem
-                                title = topItem.purpose
-                                selectedCategory = topItem.category
-                                deadlineMillis = topItem.detectedDateMillis
-                                Toast.makeText(context, "AI found: ${topItem.purpose}", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "No explicit deadlines found in document. You can set one manually below.", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    },
+                    onClick = { runAiDocumentScan() },
+                    enabled = !isAnalyzingWithAi,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(vertical = 8.dp)
