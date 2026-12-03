@@ -451,7 +451,7 @@ fun VoiceAssistantModal(
                             AppDataQueryType.IMPORTANT_COUNT -> {
                                 val count = allFiles.count { it.priority == PriorityLevel.IMPORTANT }
                                 val matching = allFiles.filter { it.priority == PriorityLevel.IMPORTANT }
-                                Pair("You have $count file" + (if (count != 1) "s" else "") + " marked as important.", matching.take(4))
+                                Pair("You have $count file" + (if (count != 1) "s" else "") + " marked as high priority.", matching.take(4))
                             }
                             AppDataQueryType.BOOKMARKED_COUNT -> {
                                 val count = allFiles.count { it.isBookmarked }

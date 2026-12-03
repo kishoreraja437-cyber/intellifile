@@ -92,8 +92,8 @@ data class SavedFileItem(
 enum class PriorityFilter(val label: String, val level: PriorityLevel?) {
     ALL("All", null),
     BOOKMARKED("Bookmarked", null),
-    IMPORTANT("Important", PriorityLevel.IMPORTANT),
-    NORMAL("Normal", PriorityLevel.NORMAL),
+    IMPORTANT("High", PriorityLevel.IMPORTANT),
+    NORMAL("Medium", PriorityLevel.NORMAL),
     LOW("Low", PriorityLevel.LOW)
 }
 
@@ -620,8 +620,8 @@ fun SavedScreen(
                         val filterTitle = when (selectedFilter) {
                             PriorityFilter.ALL -> "Saved Documents"
                             PriorityFilter.BOOKMARKED -> "Bookmarked Documents"
-                            PriorityFilter.IMPORTANT -> "Important Documents"
-                            PriorityFilter.NORMAL -> "Normal Priority Documents"
+                            PriorityFilter.IMPORTANT -> "High Priority Documents"
+                            PriorityFilter.NORMAL -> "Medium Priority Documents"
                             PriorityFilter.LOW -> "Low Priority Documents"
                         }
                         FilesLoadingCard(
@@ -648,8 +648,8 @@ fun SavedScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             val emptyTitle = when {
                                 searchQuery.isNotBlank() -> "No files match \"$searchQuery\""
-                                selectedFilter == PriorityFilter.IMPORTANT -> "No Important files yet"
-                                selectedFilter == PriorityFilter.NORMAL -> "No Normal priority files yet"
+                                selectedFilter == PriorityFilter.IMPORTANT -> "No High priority files yet"
+                                selectedFilter == PriorityFilter.NORMAL -> "No Medium priority files yet"
                                 selectedFilter == PriorityFilter.LOW -> "No Low priority files yet"
                                 selectedFilter == PriorityFilter.BOOKMARKED -> "No bookmarked files yet"
                                 else -> "No saved documents yet"

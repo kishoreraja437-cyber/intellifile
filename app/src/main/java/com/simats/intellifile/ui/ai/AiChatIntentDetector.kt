@@ -245,7 +245,9 @@ object AiChatIntentDetector {
                 "recently uploaded files",
                 "bookmarked files",
                 "saved files count",
-                "important files are saved"
+                "important files are saved",
+                "high priority files are saved",
+                "high files are saved"
             )
         ) {
             return AiUserIntent.AppDataQuery(clean)

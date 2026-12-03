@@ -83,7 +83,7 @@ object VoiceCommandProcessor {
                     VoiceIntentResult.AppDataQuery(AppDataQueryType.BOOKMARKED_COUNT)
                 )
             }
-            if (clean.contains("important")) {
+            if (clean.contains("important") || clean.contains("high priority")) {
                 return Pair(
                     VoiceCommandType.APP_DATA_QUERY,
                     VoiceIntentResult.AppDataQuery(AppDataQueryType.IMPORTANT_COUNT)
@@ -425,7 +425,9 @@ object VoiceCommandProcessor {
             )
         }
 
-        if (clean.contains("how many important") || clean.contains("important files saved") || clean.contains("important files count")) {
+        if (clean.contains("how many important") || clean.contains("important files saved") || clean.contains("important files count") ||
+            clean.contains("how many high priority") || clean.contains("high priority files")
+        ) {
             return Pair(
                 VoiceCommandType.APP_DATA_QUERY,
                 VoiceIntentResult.AppDataQuery(AppDataQueryType.IMPORTANT_COUNT)

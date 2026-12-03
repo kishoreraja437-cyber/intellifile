@@ -2146,13 +2146,13 @@ fun PriorityDistributionCard(
                 ) {
                     DistributionLegendRow(
                         dotColor = Color(0xFFEF4444),
-                        label = "Important",
+                        label = "High",
                         countText = "$importantCount files",
                         onClick = { onPriorityClick(PriorityLevel.IMPORTANT) }
                     )
                     DistributionLegendRow(
                         dotColor = Color(0xFFF59E0B),
-                        label = "Normal",
+                        label = "Medium",
                         countText = "$normalCount files",
                         onClick = { onPriorityClick(PriorityLevel.NORMAL) }
                     )

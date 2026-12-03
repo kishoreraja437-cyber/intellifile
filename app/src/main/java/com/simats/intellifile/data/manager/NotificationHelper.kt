@@ -44,7 +44,7 @@ object NotificationHelper {
 
             val channelImportant = NotificationChannel(
                 CHANNEL_IMPORTANT_FILES,
-                "Important File Alerts",
+                "High Priority File Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Urgent alerts for files marked with High Priority or required review."
@@ -126,7 +126,7 @@ object NotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_IMPORTANT_FILES)
             .setSmallIcon(R.drawable.mainlogo)
-            .setContentTitle("Important File: $fileName")
+            .setContentTitle("High Priority File: $fileName")
             .setContentText(note)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
@@ -228,7 +228,7 @@ object NotificationHelper {
 
         val channelId = when (alertType) {
             "Deadline" -> CHANNEL_DEADLINE_REMINDERS
-            "Important File" -> CHANNEL_IMPORTANT_FILES
+            "High Priority File", "Important File" -> CHANNEL_IMPORTANT_FILES
             else -> CHANNEL_NEW_DOCUMENTS
         }
 

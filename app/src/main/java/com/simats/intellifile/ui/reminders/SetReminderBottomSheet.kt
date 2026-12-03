@@ -1429,49 +1429,49 @@ private fun getCategoryVisualStyle(category: DeadlineCategory): CategoryVisualSt
             icon = Icons.Outlined.School,
             tintColor = Color(0xFFE11D48),
             borderColor = Color(0xFFFDA4AF),
-            urgencyLabel = "Important",
+            urgencyLabel = "High",
             urgencyColor = Color(0xFFDC2626)
         )
         DeadlineCategory.PAYMENT -> CategoryVisualStyle(
             icon = Icons.Outlined.Payments,
             tintColor = Color(0xFFDC2626),
             borderColor = Color(0xFFFCA5A5),
-            urgencyLabel = "Important",
+            urgencyLabel = "High",
             urgencyColor = Color(0xFFDC2626)
         )
         DeadlineCategory.EXPIRY -> CategoryVisualStyle(
             icon = Icons.Outlined.EventBusy,
             tintColor = Color(0xFFD97706),
             borderColor = Color(0xFFFCD34D),
-            urgencyLabel = "Important",
+            urgencyLabel = "High",
             urgencyColor = Color(0xFFDC2626)
         )
         DeadlineCategory.SUBMISSION -> CategoryVisualStyle(
             icon = Icons.Outlined.UploadFile,
             tintColor = Color(0xFF0284C7),
             borderColor = AquaBorder,
-            urgencyLabel = "Important",
+            urgencyLabel = "High",
             urgencyColor = Color(0xFFDC2626)
         )
         DeadlineCategory.ASSIGNMENT -> CategoryVisualStyle(
             icon = Icons.Outlined.Assignment,
             tintColor = DuskyAqua,
             borderColor = AquaBorder,
-            urgencyLabel = "Normal",
+            urgencyLabel = "Medium",
             urgencyColor = DeepTeal
         )
         DeadlineCategory.PROJECT -> CategoryVisualStyle(
             icon = Icons.Outlined.WorkOutline,
             tintColor = Color(0xFF6366F1),
             borderColor = Color(0xFFC7D2FE),
-            urgencyLabel = "Normal",
+            urgencyLabel = "Medium",
             urgencyColor = DeepTeal
         )
         DeadlineCategory.REGISTRATION -> CategoryVisualStyle(
             icon = Icons.Outlined.AppRegistration,
             tintColor = Color(0xFF0D9488),
             borderColor = AquaBorder,
-            urgencyLabel = "Normal",
+            urgencyLabel = "Medium",
             urgencyColor = DeepTeal
         )
         DeadlineCategory.EVENT -> CategoryVisualStyle(

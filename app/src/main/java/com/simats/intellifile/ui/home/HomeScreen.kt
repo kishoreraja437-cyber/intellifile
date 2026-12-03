@@ -186,7 +186,7 @@ enum class PriorityLevel(
     val gradientColors: List<Color> = listOf(Color(0xFFFFF0F4), Color(0xFFFFE2EA))
 ) {
     IMPORTANT(
-        title = "Important",
+        title = "High",
         count = 0,
         backgroundColor = Color(0xFFFFF0F3),
         iconBackgroundColor = Color(0xFFE11D48),
@@ -198,7 +198,7 @@ enum class PriorityLevel(
         gradientColors = listOf(Color(0xFFFFF0F4), Color(0xFFFFE2EA))
     ),
     NORMAL(
-        title = "Normal",
+        title = "Medium",
         count = 0,
         backgroundColor = Color(0xFFFFFBF0),
         iconBackgroundColor = Color(0xFFF59E0B),
@@ -703,6 +703,8 @@ fun HomeScreen(
 
                         count = importantCount,
 
+                        displayTitle = "High",
+
                         onClick = { onPriorityCardClick(PriorityLevel.IMPORTANT) },
 
                         modifier = Modifier.weight(1f)
@@ -714,6 +716,8 @@ fun HomeScreen(
                         priority = PriorityLevel.NORMAL,
 
                         count = normalCount,
+
+                        displayTitle = "Medium",
 
                         onClick = { onPriorityCardClick(PriorityLevel.NORMAL) },
 
@@ -1122,6 +1126,7 @@ fun SearchBar(
 fun PrioritySummaryCard(
     priority: PriorityLevel,
     count: Int? = null,
+    displayTitle: String = priority.title,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
@@ -1212,14 +1217,14 @@ fun PrioritySummaryCard(
         ) {
             Image(
                 painter = painterResource(id = priority.badgeResId),
-                contentDescription = priority.title,
+                contentDescription = displayTitle,
                 modifier = Modifier.size(46.dp)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = priority.title,
+                text = displayTitle,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = priority.textColor,

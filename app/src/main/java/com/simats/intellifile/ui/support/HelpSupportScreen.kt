@@ -46,11 +46,11 @@ val faqList = listOf(
     ),
     FaqItem(
         question = "How are AI priorities determined?",
-        answer = "IntelliFile automatically classifies documents into Important, Normal, or Low priority using our hybrid AI system, which analyzes document content, filenames, and deadlines. You can also manually customize or change any file's priority at any time from the File Details or Set Priority screen."
+        answer = "IntelliFile automatically classifies documents into High, Medium, or Low priority using our hybrid AI system, which analyzes document content, filenames, and deadlines. You can also manually customize or change any file's priority at any time from the File Details or Set Priority screen."
     ),
     FaqItem(
         question = "Where are my saved documents?",
-        answer = "All bookmarked files and documents with assigned priorities can be found in the Saved screen, accessible via the bottom navigation bar. You can easily filter them by priority (Important, Normal, Low) or search through them instantly."
+        answer = "All bookmarked files and documents with assigned priorities can be found in the Saved screen, accessible via the bottom navigation bar. You can easily filter them by priority (High, Medium, Low) or search through them instantly."
     ),
     FaqItem(
         question = "How does IntelliFile protect my privacy?",
