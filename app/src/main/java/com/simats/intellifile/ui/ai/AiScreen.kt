@@ -198,18 +198,15 @@ fun AiScreen(
         onNewChatClick()
     }
 
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val mutedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFF2FBF9),
-                        Color(0xFFEAF6F3),
-                        Color(0xFFF5FCFA)
-                    )
-                )
-            )
+            .background(bgColor)
     ) {
         Column(
             modifier = Modifier
@@ -254,7 +251,7 @@ fun AiScreen(
                             text = "IntelliFile AI",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F3E46),
+                            color = textColor,
                             textAlign = TextAlign.Center
                         )
 
@@ -263,7 +260,7 @@ fun AiScreen(
                         Text(
                             text = "I am Intelli AI and I help to find the files",
                             fontSize = 13.5.sp,
-                            color = Color(0xFF5A7A80),
+                            color = mutedTextColor,
                             textAlign = TextAlign.Center
                         )
 
@@ -281,8 +278,8 @@ fun AiScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(Color.White)
-                                .border(1.5.dp, Color(0xFF80CBC4), RoundedCornerShape(22.dp))
+                                .background(surfaceColor)
+                                .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
@@ -290,7 +287,7 @@ fun AiScreen(
                                 text = "I am Intelli AI and I help to find the files",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFF0F3E46)
+                                color = textColor
                             )
                         }
                     }

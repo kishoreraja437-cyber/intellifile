@@ -1365,8 +1365,8 @@ fun BottomNavigationBar(
                     ambientColor = Color(0x1800C2A8)
                 )
                 .clip(RoundedCornerShape(32.dp))
-                .background(Color.White)
-                .border(1.dp, Color(0xFFD8F1F4), RoundedCornerShape(32.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(32.dp))
         ) {
             // 1. Canvas Layer: Zero-Allocation Fluid Liquid Wave & Expanding Ripple Ring
             Canvas(modifier = Modifier.fillMaxSize()) {

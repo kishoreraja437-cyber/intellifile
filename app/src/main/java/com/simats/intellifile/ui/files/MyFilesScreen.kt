@@ -483,7 +483,7 @@ fun MyFilesScreen(
                         Text(
                             text = "Universal IntelliSpace Intelligence",
                             fontSize = 11.sp,
-                            color = Color(0xFF6B7280)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Box(
@@ -537,15 +537,15 @@ fun MyFilesScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFFF3F4F6))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
                                         .padding(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
-                                    Text(text = doc.file_size, fontSize = 11.sp, color = Color(0xFF4B5563))
+                                    Text(text = doc.file_size, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFFF3F4F6))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
                                         .padding(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
                                     Text(text = "${doc.total_pages} Page${if (doc.total_pages > 1) "s" else ""}", fontSize = 11.sp, color = Color(0xFF4B5563))
@@ -572,13 +572,13 @@ fun MyFilesScreen(
                                 text = "Extracting & Analyzing Content...",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
-                                color = Color(0xFF1F2937)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Generating universal 6-section insight across ${doc.format}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF6B7280)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     } else if (aiInsightsResult != null) {
@@ -612,7 +612,7 @@ fun MyFilesScreen(
                             Text(
                                 text = insights.effectiveDocumentOverview.ifBlank { "Overview generated from document content." },
                                 fontSize = 13.sp,
-                                color = Color(0xFF1E293B),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 19.sp
                             )
                         }
@@ -867,7 +867,7 @@ fun MyFilesScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFF3F4F6))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .padding(8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -880,7 +880,7 @@ fun MyFilesScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFF3F4F6))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .padding(8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -893,7 +893,7 @@ fun MyFilesScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFF3F4F6))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .padding(8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1259,7 +1259,7 @@ fun MyFilesScreen(
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = BorderStroke(1.5.dp, Color(0xFF55A9AF)),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
@@ -1275,13 +1275,13 @@ fun MyFilesScreen(
                                             text = "Total Documents",
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF111827)
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
                                             text = "$totalPrioritized prioritized · $unprioritizedCount unassigned",
                                             fontSize = 12.sp,
-                                            color = Color(0xFF6B7280)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
 
@@ -1289,7 +1289,7 @@ fun MyFilesScreen(
                                         text = totalFiles.toString(),
                                         fontSize = 24.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF111827)
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -1315,7 +1315,7 @@ fun MyFilesScreen(
                                     text = "Quick Access",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF111827)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
 
                                 QuickAccessCard(
@@ -1358,7 +1358,7 @@ fun MyFilesScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(20.dp))
-                                .background(Color.White)
+                                .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(20.dp))
                                 .padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1389,12 +1389,12 @@ fun MyFilesScreen(
                                             text = "IntelliSpace Documents",
                                             fontSize = 17.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF111827)
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "$vaultFilesCount documents indexed with AI",
                                             fontSize = 13.sp,
-                                            color = Color(0xFF6B7280)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -1460,7 +1460,7 @@ fun MyFilesScreen(
                                 text = "IntelliSpace Documents ($vaultFilesCount)",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF111827)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (isVaultLoading) {
                                 CircularProgressIndicator(
@@ -1486,7 +1486,7 @@ fun MyFilesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(18.dp))
-                                    .background(Color.White)
+                                    .background(MaterialTheme.colorScheme.surface)
                                     .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(18.dp))
                                     .padding(28.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1503,13 +1503,13 @@ fun MyFilesScreen(
                                     text = "Your IntelliSpace is Empty",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
-                                    color = Color(0xFF1F2937)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Upload documents to extract text, run semantic Q&A, and get instant summaries.",
                                     fontSize = 13.sp,
-                                    color = Color(0xFF6B7280),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     lineHeight = 18.sp
                                 )
@@ -1605,7 +1605,7 @@ fun MyFilesScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White)
+                                .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(18.dp))
                                 .padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1614,7 +1614,7 @@ fun MyFilesScreen(
                                 text = "IntelliSpace Capabilities",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF111827)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             VaultBenefitItem(
                                 title = "Deep Content Extraction",
@@ -1659,7 +1659,7 @@ fun VaultDocumentCard(
             .fillMaxWidth()
             .clickable { onViewFileClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
         Column(
@@ -1698,7 +1698,7 @@ fun VaultDocumentCard(
                         text = doc.title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1706,7 +1706,7 @@ fun VaultDocumentCard(
                     Text(
                         text = "${doc.format} • ${doc.file_size} • ${doc.created_at?.take(10) ?: "Recent"}",
                         fontSize = 12.sp,
-                        color = Color(0xFF6B7280)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -1887,12 +1887,12 @@ fun VaultBenefitItem(title: String, desc: String) {
                 text = title,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF1F2937)
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = desc,
                 fontSize = 12.sp,
-                color = Color(0xFF6B7280),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 16.sp
             )
         }
@@ -1965,6 +1965,8 @@ fun PriorityDistributionCard(
     val currentImpSweep = importantSweep * animProgress
     val currentNorSweep = normalSweep * animProgress
     val currentLowSweep = lowSweep * animProgress
+
+    val primaryColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
@@ -2265,7 +2267,7 @@ fun QuickAccessCard(
                 spotColor = priority.glowColor
             )
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
                 color = priority.borderColor.copy(alpha = 0.6f),
@@ -2292,12 +2294,12 @@ fun QuickAccessCard(
                     text = "${priority.title} Files",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF111827)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "$count file${if (count == 1) "" else "s"}",
                     fontSize = 12.sp,
-                    color = Color(0xFF6B7280)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -2326,7 +2328,7 @@ fun QuickAccessCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2356,7 +2358,7 @@ fun QuickAccessCard(
                 text = label,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF111827)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -2399,14 +2401,14 @@ fun DuplicateFileDetectiveCard(
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onCardClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.5.dp, cardBorderAqua)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(MaterialTheme.colorScheme.surface)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -2443,7 +2445,7 @@ fun DuplicateFileDetectiveCard(
                             .offset(x = (-1).dp, y = 1.dp)
                             .size(width = 25.dp, height = 30.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surface)
                             .border(1.2.dp, duskyAqua, RoundedCornerShape(6.dp))
                             .padding(horizontal = 4.dp, vertical = 6.dp),
                         contentAlignment = Alignment.TopStart
