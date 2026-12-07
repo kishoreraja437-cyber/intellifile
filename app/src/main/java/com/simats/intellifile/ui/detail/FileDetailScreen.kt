@@ -825,14 +825,6 @@ fun FileDetailScreen(
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF111827)
                 )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "${fileData.fileSize} · ${fileData.fileType}",
-                    fontSize = 14.sp,
-                    color = Color(0xFF6B7280)
-                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
