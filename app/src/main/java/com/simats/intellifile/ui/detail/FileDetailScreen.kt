@@ -841,10 +841,11 @@ fun FileDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .padding(horizontal = 4.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(if (isVaultSynced) Color(0xFFEFF6FF) else Color(0xFFF9FAFB))
-                    .border(1.dp, if (isVaultSynced) Color(0xFFBFDBFE) else Color(0xFFE5E7EB), RoundedCornerShape(16.dp))
-                    .padding(16.dp)
+                    .border(1.dp, if (isVaultSynced) Color(0xFFBFDBFE) else Color(0xFFE5E7EB), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -859,24 +860,26 @@ fun FileDetailScreen(
                             imageVector = if (isVaultSynced) Icons.Default.CloudDone else Icons.Outlined.CloudUpload,
                             contentDescription = null,
                             tint = if (isVaultSynced) Color(0xFF2563EB) else Color(0xFF6B7280),
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(9.dp))
                         Column {
                             Text(
                                 text = if (isVaultSynced) "In IntelliSpace (Server Synced)" else "Device File (Local Only)",
-                                fontSize = 14.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isVaultSynced) Color(0xFF1E40AF) else Color(0xFF374151)
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                             Text(
                                 text = if (isVaultSynced) "AI semantic search & Q&A active" else "Kept private on phone",
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = Color(0xFF6B7280)
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     if (isVaultSynced) {
                         Button(
@@ -886,20 +889,20 @@ fun FileDetailScreen(
                                 disabledContainerColor = Color(0xFFD1FAE5),
                                 disabledContentColor = Color(0xFF065F46)
                             ),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.height(34.dp)
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.height(28.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp),
+                                modifier = Modifier.size(13.dp),
                                 tint = Color(0xFF059669)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = "Added to IntelliSpace",
-                                fontSize = 11.5.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF065F46)
                             )
@@ -909,9 +912,9 @@ fun FileDetailScreen(
                             onClick = { showVaultConfirmDialog = true },
                             enabled = !isUploadingToVault && !isCheckingVaultStatus,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.height(34.dp)
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.height(28.dp)
                         ) {
                             if (isUploadingToVault || isCheckingVaultStatus) {
                                 CircularProgressIndicator(
