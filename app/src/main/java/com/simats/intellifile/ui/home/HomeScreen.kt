@@ -1536,7 +1536,7 @@ fun UpcomingRemindersSection(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
@@ -1558,7 +1558,8 @@ fun UpcomingRemindersSection(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (reminders.isNotEmpty()) {
                         Box(
@@ -1571,11 +1572,15 @@ fun UpcomingRemindersSection(
                                 text = "${reminders.size} Active",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFEF4444)
+                                color = Color(0xFFEF4444),
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.width(6.dp))
 
                 TextButton(
                     onClick = onViewAllClick,
@@ -1585,7 +1590,9 @@ fun UpcomingRemindersSection(
                         text = "View All",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = primaryColor
+                        color = primaryColor,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
