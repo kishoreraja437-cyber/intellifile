@@ -301,9 +301,9 @@ fun HomeScreen(
         }
     }
 
-    var realFiles by remember { mutableStateOf<List<LocalFileItem>>(emptyList()) }
+    var realFiles by remember { mutableStateOf(LocalFileManager.getCachedFilesSnapshot() ?: emptyList()) }
 
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(LocalFileManager.getCachedFilesSnapshot() == null) }
     var fileToDelete by remember { mutableStateOf<RecentFile?>(null) }
     var upcomingReminders by remember { mutableStateOf<List<SmartDeadlineItem>>(emptyList()) }
 
@@ -425,27 +425,44 @@ fun HomeScreen(
 
     // Query real document files asynchronously from storage and restore server-side priorities & documents
     LaunchedEffect(refreshTrigger, priorityUpdateVersion) {
-        isLoading = true
-        hasStoragePermission = LocalFileManager.hasStoragePermission(context)
-        withContext(Dispatchers.IO) {
-            try {
-                val docRepo = com.simats.intellifile.data.repository.DocumentRepository(context)
-                val serverResult = docRepo.getDocuments()
-                serverResult.onSuccess { docs ->
-                    LocalFileDatabaseHelper.getInstance(context).restoreServerDocuments(docs)
-                }
-            } catch (_: Exception) {}
+        val hasCached = realFiles.isNotEmpty() || LocalFileManager.getCachedFilesSnapshot() != null
+        if (!hasCached) {
+            isLoading = true
         }
+        hasStoragePermission = LocalFileManager.hasStoragePermission(context)
+
+        val forceScan = refreshTrigger > 0
         val loaded = withContext(Dispatchers.IO) {
-            LocalFileManager.getDeviceFiles(context)
+            if (!forceScan) {
+                LocalFileManager.refreshMetadataInCache(context)
+                    ?: LocalFileManager.getDeviceFiles(context, forceRefresh = false)
+            } else {
+                LocalFileManager.getDeviceFiles(context, forceRefresh = true)
+            }
         }
         val reminders = withContext(Dispatchers.IO) {
             LocalFileDatabaseHelper.getInstance(context).getUpcomingSmartReminders(limit = 50)
         }
-        delay(650)
         realFiles = loaded
         upcomingReminders = reminders
         isLoading = false
+
+        // Sync server-side documents in the background without blocking UI rendering
+        if (!hasCached || forceScan) {
+            withContext(Dispatchers.IO) {
+                try {
+                    val docRepo = com.simats.intellifile.data.repository.DocumentRepository(context)
+                    val serverResult = docRepo.getDocuments()
+                    serverResult.onSuccess { docs ->
+                        LocalFileDatabaseHelper.getInstance(context).restoreServerDocuments(docs)
+                        val refreshed = LocalFileManager.refreshMetadataInCache(context)
+                        if (refreshed != null) {
+                            realFiles = refreshed
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+        }
     }
 
 

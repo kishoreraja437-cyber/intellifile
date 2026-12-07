@@ -169,8 +169,8 @@ fun MyFilesScreen(
     var selectedSource by remember { mutableStateOf(StorageSourceTab.DEVICE_FILES) }
     val listState = rememberLazyListState()
     var refreshTrigger by remember { mutableIntStateOf(0) }
-    var realFiles by remember { mutableStateOf<List<LocalFileItem>>(emptyList()) }
-    var isLoadingDeviceFiles by remember { mutableStateOf(true) }
+    var realFiles by remember { mutableStateOf(LocalFileManager.getCachedFilesSnapshot() ?: emptyList()) }
+    var isLoadingDeviceFiles by remember { mutableStateOf(LocalFileManager.getCachedFilesSnapshot() == null) }
 
     // Duplicate File Detective Summary State
     var duplicateScanSummary by remember {
@@ -299,13 +299,23 @@ fun MyFilesScreen(
 
     // Query real local document files and IntelliSpace documents asynchronously
     LaunchedEffect(refreshTrigger, priorityUpdateVersion) {
-        isLoadingDeviceFiles = true
-        loadVault()
-        duplicateScanSummary = DuplicateDetectionManager.getSavedScanSummary(context)
-        val loaded = withContext(Dispatchers.IO) {
-            LocalFileManager.getDeviceFiles(context, forceRefresh = true)
+        val hasCached = realFiles.isNotEmpty() || LocalFileManager.getCachedFilesSnapshot() != null
+        if (!hasCached) {
+            isLoadingDeviceFiles = true
         }
-        delay(300)
+        if (refreshTrigger > 0 || !hasCached) {
+            loadVault()
+        }
+        duplicateScanSummary = DuplicateDetectionManager.getSavedScanSummary(context)
+        val forceScan = refreshTrigger > 0
+        val loaded = withContext(Dispatchers.IO) {
+            if (!forceScan) {
+                LocalFileManager.refreshMetadataInCache(context)
+                    ?: LocalFileManager.getDeviceFiles(context, forceRefresh = false)
+            } else {
+                LocalFileManager.getDeviceFiles(context, forceRefresh = true)
+            }
+        }
         realFiles = loaded
         isLoadingDeviceFiles = false
     }

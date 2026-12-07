@@ -62,7 +62,32 @@ object LocalFileManager {
     private var cachedFiles: List<LocalFileItem>? = null
     @Volatile
     private var lastScanTimeMs: Long = 0L
-    private const val CACHE_DURATION_MS = 60_000L // 60 seconds
+    private const val CACHE_DURATION_MS = 300_000L // 5 minutes
+
+    fun getCachedFilesSnapshot(): List<LocalFileItem>? = cachedFiles
+
+    fun refreshMetadataInCache(context: Context): List<LocalFileItem>? {
+        val current = cachedFiles ?: return null
+        val metadataMap = LocalFileDatabaseHelper.getInstance(context).getAllMetadata()
+        val updated = current.map { item ->
+            val meta = (if (item.path.isNotBlank()) metadataMap[item.path] else null)
+                ?: metadataMap[item.uri.toString()]
+                ?: metadataMap[item.title]
+                ?: metadataMap[item.title.lowercase()]
+            if (meta != null) {
+                item.copy(
+                    priority = meta.priority ?: item.priority,
+                    isBookmarked = meta.isBookmarked,
+                    isVaultSynced = meta.isVaultSynced || item.isVaultSynced,
+                    vaultDocId = meta.vaultDocId ?: item.vaultDocId
+                )
+            } else {
+                item
+            }
+        }
+        cachedFiles = updated
+        return updated
+    }
 
     fun invalidateCache() {
         cachedFiles = null
