@@ -1361,8 +1361,8 @@ fun BottomNavigationBar(
                 .shadow(
                     elevation = 8.dp,
                     shape = RoundedCornerShape(32.dp),
-                    spotColor = Color(0x3800C2A8),
-                    ambientColor = Color(0x1800C2A8)
+                    spotColor = Color(0x3855A9AF),
+                    ambientColor = Color(0x1855A9AF)
                 )
                 .clip(RoundedCornerShape(32.dp))
                 .background(MaterialTheme.colorScheme.surface)
@@ -1401,8 +1401,8 @@ fun BottomNavigationBar(
                     path = bgPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color(0x3300C2A8),
-                            Color(0x1400C2A8),
+                            Color(0x3355A9AF),
+                            Color(0x1455A9AF),
                             Color.Transparent
                         ),
                         startY = size.height - 20.dp.toPx(),
@@ -1434,9 +1434,9 @@ fun BottomNavigationBar(
                     path = wavePath,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color(0x9900C2A8),
-                            Color(0xDD00C2A8),
-                            Color(0xFF00C2A8)
+                            Color(0x9955A9AF),
+                            Color(0xDD55A9AF),
+                            Color(0xFF358389)
                         ),
                         startY = size.height - crestHeight,
                         endY = size.height
@@ -1451,7 +1451,7 @@ fun BottomNavigationBar(
                     val strokeWidth = 2.dp.toPx() * (1f - rippleVal * 0.6f)
 
                     drawOval(
-                        color = Color(0xFF00C2A8).copy(alpha = rippleAlpha),
+                        color = Color(0xFF55A9AF).copy(alpha = rippleAlpha),
                         topLeft = Offset(
                             x = waveCenterX - rippleRadiusPx,
                             y = (size.height - 18.dp.toPx()) - (rippleRadiusPx * 0.45f)
@@ -1468,22 +1468,22 @@ fun BottomNavigationBar(
                 val dropletAlpha = (1f - kotlin.math.abs(animatedIndex - selectedIndex)).coerceIn(0f, 1f)
                 if (dropletAlpha > 0.05f) {
                     drawCircle(
-                        color = Color(0xFF00C2A8).copy(alpha = 0.55f * dropletAlpha),
+                        color = Color(0xFF55A9AF).copy(alpha = 0.55f * dropletAlpha),
                         radius = 3.dp.toPx(),
                         center = Offset(waveCenterX - 22.dp.toPx(), 22.dp.toPx())
                     )
                     drawCircle(
-                        color = Color(0xFF00C2A8).copy(alpha = 0.45f * dropletAlpha),
+                        color = Color(0xFF55A9AF).copy(alpha = 0.45f * dropletAlpha),
                         radius = 3.5.dp.toPx(),
                         center = Offset(waveCenterX + 20.dp.toPx(), 25.dp.toPx())
                     )
                     drawCircle(
-                        color = Color(0xFF00C2A8).copy(alpha = 0.35f * dropletAlpha),
+                        color = Color(0xFF55A9AF).copy(alpha = 0.35f * dropletAlpha),
                         radius = 2.dp.toPx(),
                         center = Offset(waveCenterX - 14.dp.toPx(), 36.dp.toPx())
                     )
                     drawCircle(
-                        color = Color(0xFF00C2A8).copy(alpha = 0.4f * dropletAlpha),
+                        color = Color(0xFF55A9AF).copy(alpha = 0.4f * dropletAlpha),
                         radius = 2.dp.toPx(),
                         center = Offset(waveCenterX + 16.dp.toPx(), 38.dp.toPx())
                     )
@@ -1536,16 +1536,16 @@ fun BottomNavigationBar(
                         label = "highlightScale_${item.title}"
                     )
 
-                    // Active icon: Dusky Aqua (0xFF00C2A8); Inactive: Dark Teal (0xFF134E5E)
+                    // Active icon: Dusky Aqua (0xFF55A9AF); Inactive: Dark Teal (0xFF134E5E)
                     val iconTint by animateColorAsState(
-                        targetValue = if (isSelected) Color(0xFF00C2A8) else Color(0xFF134E5E),
+                        targetValue = if (isSelected) Color(0xFF55A9AF) else Color(0xFF134E5E),
                         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
                         label = "iconTint_${item.title}"
                     )
 
-                    // Active text: Bold Dusky Aqua (0xFF0D9488); Inactive: Dark Teal (0xFF134E5E)
+                    // Active text: Bold Dusky Aqua (0xFF358389); Inactive: Dark Teal (0xFF134E5E)
                     val labelColor by animateColorAsState(
-                        targetValue = if (isSelected) Color(0xFF0D9488) else Color(0xFF134E5E),
+                        targetValue = if (isSelected) Color(0xFF358389) else Color(0xFF134E5E),
                         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
                         label = "labelColor_${item.title}"
                     )
@@ -1598,8 +1598,8 @@ fun BottomNavigationBar(
                                         .background(
                                             brush = Brush.radialGradient(
                                                 colors = listOf(
-                                                    Color(0x4000C2A8),
-                                                    Color(0x1800C2A8),
+                                                    Color(0x4055A9AF),
+                                                    Color(0x1855A9AF),
                                                     Color.Transparent
                                                 )
                                             ),
