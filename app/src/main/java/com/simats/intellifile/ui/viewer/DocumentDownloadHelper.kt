@@ -32,6 +32,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.FileProvider
 import com.simats.intellifile.data.manager.LocalFileManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -221,11 +223,15 @@ object DocumentDownloadHelper {
             if (filePath.isNotBlank()) {
                 val file = File(filePath)
                 if (file.exists() && file.canRead()) {
-                    contentUri = FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        file
-                    )
+                    contentUri = try {
+                        FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            file
+                        )
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
             }
 
@@ -236,12 +242,57 @@ object DocumentDownloadHelper {
                 } else if (parsed.scheme == "file" && !parsed.path.isNullOrBlank()) {
                     val file = File(parsed.path!!)
                     if (file.exists() && file.canRead()) {
-                        contentUri = FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.fileprovider",
-                            file
-                        )
+                        contentUri = try {
+                            FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                file
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
+                } else if (fileUriString.startsWith("http", ignoreCase = true)) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            val safeName = fileName.ifBlank { "shared_document" }
+                            val cacheFile = File(context.cacheDir, "shared_$safeName")
+                            java.net.URL(fileUriString).openStream().use { input ->
+                                cacheFile.outputStream().use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
+                            if (cacheFile.exists() && cacheFile.length() > 0) {
+                                val remoteUri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    cacheFile
+                                )
+                                withContext(Dispatchers.Main) {
+                                    val mimeType = LocalFileManager.resolveMimeType(fileName)
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = mimeType
+                                        putExtra(Intent.EXTRA_STREAM, remoteUri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    val chooser = Intent.createChooser(shareIntent, "Share $fileName").apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    context.startActivity(chooser)
+                                }
+                            } else {
+                                withContext(Dispatchers.Main) {
+                                    Toast.makeText(context, "Cannot share file: content unavailable", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, "Failed to share: ${e.message}", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    return
                 }
             }
 
