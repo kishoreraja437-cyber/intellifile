@@ -247,7 +247,7 @@ fun RecentFilesScreen(
                         text = "Selected for IntelliSpace:",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF111827)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     selectedFiles.take(4).forEach { f ->
@@ -604,7 +604,7 @@ fun RecentFilesScreen(
                                 text = if (searchQuery.isNotBlank()) "No documents found matching \"$searchQuery\"" else "No ${selectedFormatFilter.label} documents found",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1F2937),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(6.dp))

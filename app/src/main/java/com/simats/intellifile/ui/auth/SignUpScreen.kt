@@ -125,7 +125,7 @@ fun SignUpScreen(
             // Title
             Text(
                 text = buildAnnotatedString {
-                    withStyle(style = SpanStyle(color = Color(0xFF183A3C))) {
+                    withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onSurface)) {
                         append("Create ")
                     }
                     withStyle(style = SpanStyle(color = Color(0xFF55A9AF))) {
@@ -206,7 +206,7 @@ fun SignUpScreen(
                     Icon(
                         imageVector = Icons.Outlined.Person,
                         contentDescription = "Name",
-                        tint = Color(0xFF183A3C),
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -269,7 +269,7 @@ fun SignUpScreen(
                     Icon(
                         imageVector = Icons.Outlined.Mail,
                         contentDescription = "Email",
-                        tint = Color(0xFF183A3C),
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -332,7 +332,7 @@ fun SignUpScreen(
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = "Password",
-                        tint = Color(0xFF183A3C),
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
 

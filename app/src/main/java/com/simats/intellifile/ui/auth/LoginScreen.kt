@@ -153,7 +153,7 @@ fun LoginScreen(
             // Title
             Text(
                 text = buildAnnotatedString {
-                    withStyle(style = SpanStyle(color = Color(0xFF183A3C))) {
+                    withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onSurface)) {
                         append("Welcome to ")
                     }
                     withStyle(style = SpanStyle(color = Color(0xFF55A9AF))) {
@@ -234,7 +234,7 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.Outlined.Mail,
                         contentDescription = "Email",
-                        tint = Color(0xFF183A3C),
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -297,7 +297,7 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = "Password",
-                        tint = Color(0xFF183A3C),
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -438,7 +438,7 @@ fun LoginScreen(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFF55A9AF)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF183A3C))
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Key,
@@ -451,7 +451,7 @@ fun LoginScreen(
                     text = "Sign in with Saved Account",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF183A3C)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
