@@ -654,7 +654,7 @@ fun HomeScreen(
 
                                     fontSize = 15.sp,
 
-                                    color = Color(0xFF183A3C)
+                                    color = MaterialTheme.colorScheme.onSurface
 
                                 )
 
@@ -815,7 +815,7 @@ fun HomeScreen(
                                 text = "Recent Files",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF111827)
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             AnimatedRefreshButton(
                                 onClick = { refreshTrigger++ },
@@ -857,7 +857,7 @@ fun HomeScreen(
                                 text = if (searchQuery.isNotBlank()) "No files match \"$searchQuery\"" else "No documents found on device",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1F2937),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -1158,6 +1158,19 @@ fun PrioritySummaryCard(
         label = "cardScale"
     )
 
+    val isDarkCard = MaterialTheme.colorScheme.background.red < 0.2f
+    val cardModifier = if (isDarkCard) {
+        Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFF1E1E1E))
+            .border(width = 1.dp, color = Color(0xFF2C2C2C), shape = RoundedCornerShape(24.dp))
+    } else {
+        Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(brush = Brush.verticalGradient(priority.gradientColors))
+            .border(width = 1.8.dp, color = priority.borderColor, shape = RoundedCornerShape(24.dp))
+    }
+
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -1167,19 +1180,11 @@ fun PrioritySummaryCard(
             .shadow(
                 elevation = 8.dp,
                 shape = RoundedCornerShape(24.dp),
-                ambientColor = priority.glowColor,
-                spotColor = priority.glowColor,
+                ambientColor = if (isDarkCard) Color.Black.copy(alpha = 0.4f) else priority.glowColor,
+                spotColor = if (isDarkCard) Color.Black.copy(alpha = 0.4f) else priority.glowColor,
                 clip = false
             )
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                brush = Brush.verticalGradient(priority.gradientColors)
-            )
-            .border(
-                width = 1.8.dp,
-                color = priority.borderColor,
-                shape = RoundedCornerShape(24.dp)
-            )
+            .then(cardModifier)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null
@@ -1254,7 +1259,7 @@ fun PrioritySummaryCard(
                 text = (count ?: priority.count).toString(),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }

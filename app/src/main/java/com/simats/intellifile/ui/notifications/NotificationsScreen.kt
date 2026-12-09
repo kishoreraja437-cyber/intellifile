@@ -183,7 +183,7 @@ fun NotificationsScreen(
             NotificationToggleCard(
                 icon = Icons.Outlined.DarkMode,
                 iconBackgroundColor = Color(0xFF4B5563),
-                badgeContainerColor = Color(0xFFF3F4F6),
+                badgeContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 title = "Quiet hours",
                 description = "Pause alerts during late hours.",
                 checked = quietHoursEnabled,
@@ -204,7 +204,7 @@ fun NotificationsScreen(
                         .fillMaxWidth()
                         .padding(top = 10.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF3F4F6))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(16.dp))
                         .padding(14.dp)
                 ) {
@@ -220,7 +220,7 @@ fun NotificationsScreen(
                             text = "Quiet Schedule: 10:00 PM – 7:00 AM",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1F2937)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -320,7 +320,7 @@ fun NotificationToggleCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(20.dp))
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -349,7 +349,7 @@ fun NotificationToggleCard(
                     text = title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF111827)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))

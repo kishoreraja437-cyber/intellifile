@@ -1347,13 +1347,22 @@ fun BottomNavigationBar(
     val bgPath = remember { Path() }
     val wavePath = remember { Path() }
 
+    val isDarkNav = MaterialTheme.colorScheme.background.red < 0.2f &&
+        MaterialTheme.colorScheme.background.green < 0.2f &&
+        MaterialTheme.colorScheme.background.blue < 0.2f
+    val navBgColor = if (isDarkNav) Color(0xFF1A1A1A) else Color.White
+    val navBorderColor = if (isDarkNav) Color(0xFF2C2C2C) else Color(0xFFD8F1F4)
+    val navActiveColor = if (isDarkNav) Color.White else Color(0xFF55A9AF)
+    val navActiveLabelColor = if (isDarkNav) Color.White else Color(0xFF358389)
+    val navInactiveColor = if (isDarkNav) Color(0xFF8E8E8E) else Color(0xFF134E5E)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Floating Rounded White Pill Container with Subtle Aqua Shadow
+        // Floating Rounded Pill Container
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1361,12 +1370,12 @@ fun BottomNavigationBar(
                 .shadow(
                     elevation = 8.dp,
                     shape = RoundedCornerShape(32.dp),
-                    spotColor = Color(0x3855A9AF),
-                    ambientColor = Color(0x1855A9AF)
+                    spotColor = if (isDarkNav) Color.Black.copy(alpha = 0.45f) else Color(0x3855A9AF),
+                    ambientColor = if (isDarkNav) Color.Black.copy(alpha = 0.25f) else Color(0x1855A9AF)
                 )
                 .clip(RoundedCornerShape(32.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(32.dp))
+                .background(navBgColor)
+                .border(1.dp, navBorderColor, RoundedCornerShape(32.dp))
         ) {
             // 1. Canvas Layer: Zero-Allocation Fluid Liquid Wave & Expanding Ripple Ring
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1536,16 +1545,14 @@ fun BottomNavigationBar(
                         label = "highlightScale_${item.title}"
                     )
 
-                    // Active icon: Dusky Aqua (0xFF55A9AF); Inactive: Dark Teal (0xFF134E5E)
                     val iconTint by animateColorAsState(
-                        targetValue = if (isSelected) Color(0xFF55A9AF) else Color(0xFF134E5E),
+                        targetValue = if (isSelected) navActiveColor else navInactiveColor,
                         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
                         label = "iconTint_${item.title}"
                     )
 
-                    // Active text: Bold Dusky Aqua (0xFF358389); Inactive: Dark Teal (0xFF134E5E)
                     val labelColor by animateColorAsState(
-                        targetValue = if (isSelected) Color(0xFF358389) else Color(0xFF134E5E),
+                        targetValue = if (isSelected) navActiveLabelColor else navInactiveColor,
                         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
                         label = "labelColor_${item.title}"
                     )

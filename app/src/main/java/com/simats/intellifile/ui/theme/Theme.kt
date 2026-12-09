@@ -17,19 +17,21 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
-// Dark Scheme
+// Dark Scheme (Neutral Dark Palette)
 private val DarkColorScheme = darkColorScheme(
-    primary = AppPrimaryDark,          // #88C7CB Light Dusty Aqua
-    secondary = AppSecondaryDark,      // #6FBEC3 Dusty Aqua
-    tertiary = Color(0xFF26E07F),       // #26E07F Mint Green Accent
-    background = AppBackgroundDark,    // #112A2C Dark Ocean Teal
-    surface = AppSurfaceDark,          // #1B3D40 Dark Aqua Surface
+    primary = AppPrimaryDark,           // #55A9AF Dusky Aqua Accent
+    secondary = AppSecondaryDark,       // #9E9E9E Neutral Secondary
+    tertiary = Color(0xFF10B981),       // #10B981 Green Accent
+    background = AppBackgroundDark,     // #121212 Neutral Deep Dark
+    surface = AppSurfaceDark,           // #1E1E1E Elevated Surface
     onPrimary = Color.White,
     onSecondary = Color.White,
-    onBackground = AppTextLight,       // Light Text
-    onSurface = AppTextLight,
-    surfaceVariant = Color(0xFF275256), // Dark Container
-    onSurfaceVariant = Color(0xFF88C7CB)
+    onBackground = AppTextLight,        // #F5F5F5 Primary Text
+    onSurface = AppTextLight,           // #F5F5F5 Primary Text
+    surfaceVariant = Color(0xFF242424), // #242424 Nested / Input Container
+    onSurfaceVariant = Color(0xFF9E9E9E), // #9E9E9E Secondary Text & Inactive Icons
+    outline = Color(0xFF2C2C2C),
+    outlineVariant = Color(0xFF2C2C2C)
 )
 
 // Main / Light Scheme (Dusty Aqua & Mint Green Theme)

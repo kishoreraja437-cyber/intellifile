@@ -188,7 +188,7 @@ fun ThemeCardItem(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .then(borderModifier)
             .clickable { onSelect() }
             .padding(16.dp),

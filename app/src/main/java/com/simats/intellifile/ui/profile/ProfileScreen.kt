@@ -295,7 +295,7 @@ fun ProfileScreen(
                             .size(82.dp)
                             .shadow(4.dp, CircleShape, ambientColor = duskyAqua.copy(alpha = 0.2f))
                             .clip(CircleShape)
-                            .background(Color.White)
+                            .background(cardSurface)
                             .border(2.dp, duskyAqua.copy(alpha = 0.45f), CircleShape)
                             .padding(2.5.dp)
                             .clip(CircleShape)
@@ -660,7 +660,7 @@ fun EditProfileDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             shape = RoundedCornerShape(28.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
             Column(
@@ -679,7 +679,7 @@ fun EditProfileDialog(
                         text = "Edit Profile",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     IconButton(
@@ -689,7 +689,7 @@ fun EditProfileDialog(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
-                            tint = Color(0xFF111827)
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -734,7 +734,7 @@ fun EditProfileDialog(
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp
                         )
@@ -849,7 +849,7 @@ fun ChangePhotoDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             shape = RoundedCornerShape(28.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
             Column(
@@ -1009,7 +1009,7 @@ fun ChangePhotoDialog(
                 // Cancel Button
                 Button(
                     onClick = onDismissRequest,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF3F4F6)),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()

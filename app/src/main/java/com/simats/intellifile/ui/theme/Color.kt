@@ -20,9 +20,9 @@ val AppTextDark = Color(0xFF183A3C)        // Deep Ocean Teal Text
 val AppTextMuted = Color(0xFF537779)       // Muted Aqua Gray Subtitle
 val AppAccentMint = Color(0xFF26E07F)      // Vibrant Mint Green Accent
 
-// Dark Mode Theme
-val AppPrimaryDark = Color(0xFF88C7CB)     // Light Dusty Aqua
-val AppSecondaryDark = Color(0xFF6FBEC3)   // Dusty Aqua
-val AppBackgroundDark = Color(0xFF112A2C)  // Dark Ocean Teal Background
-val AppSurfaceDark = Color(0xFF1B3D40)     // Dark Aqua Surface
-val AppTextLight = Color(0xFFEFF8F8)       // Light Text
+// Dark Mode Theme (Neutral Dark Palette)
+val AppPrimaryDark = Color(0xFF55A9AF)     // Dusky Aqua Primary Accent
+val AppSecondaryDark = Color(0xFF9E9E9E)   // Neutral Secondary
+val AppBackgroundDark = Color(0xFF121212)  // Neutral Deep Dark Background
+val AppSurfaceDark = Color(0xFF1E1E1E)     // Neutral Elevated Card Surface
+val AppTextLight = Color(0xFFF5F5F5)       // Crisp Light Text
