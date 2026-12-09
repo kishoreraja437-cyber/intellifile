@@ -90,7 +90,7 @@ fun ProfileScreen(
     val currentEmail = user?.email?.ifBlank { sessionEmail }?.ifBlank { userEmail } ?: sessionEmail.ifBlank { userEmail }
     val profileImageUrl = user?.profile_image
 
-    val isDarkMode = uiState.settings.theme_mode.uppercase() == "DARK"
+    val isDarkMode = MaterialTheme.colorScheme.background.red < 0.2f
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var showCameraPhotoPicker by remember { mutableStateOf(false) }
