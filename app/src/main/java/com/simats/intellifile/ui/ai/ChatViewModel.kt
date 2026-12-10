@@ -576,11 +576,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         vaultMatches.addAll(mapped)
                     }
 
+                    val uniqueVaultMatches = vaultMatches.distinctBy { it.id ?: it.title.lowercase() }
                     val allMatches = mutableListOf<AiFileResult>()
-                    if (vaultMatches.isNotEmpty() && intent !is AiUserIntent.FileTypeFilter) {
-                        allMatches.addAll(vaultMatches)
+                    if (uniqueVaultMatches.isNotEmpty() && intent !is AiUserIntent.FileTypeFilter) {
+                        allMatches.addAll(uniqueVaultMatches)
                     } else {
-                        allMatches.addAll(vaultMatches)
+                        allMatches.addAll(uniqueVaultMatches)
                         for (lf in localMatches) {
                             if (allMatches.none { it.title.equals(lf.title, ignoreCase = true) }) {
                                 allMatches.add(lf)
