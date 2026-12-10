@@ -560,6 +560,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                                 priority = prio,
                                 iconResId = getFormatIcon(rf.format),
                                 page = rf.page,
+                                paragraphNum = rf.paragraph_num,
+                                lineStart = rf.line_start,
+                                lineEnd = rf.line_end,
+                                sectionHeading = rf.section_heading,
+                                sheetName = rf.sheet_name,
                                 snippet = rf.snippet,
                                 source = rf.source ?: "IntelliSpace",
                                 uriString = rf.uri_string,
@@ -572,10 +577,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     }
 
                     val allMatches = mutableListOf<AiFileResult>()
-                    allMatches.addAll(localMatches)
-                    for (vf in vaultMatches) {
-                        if (allMatches.none { it.title.equals(vf.title, ignoreCase = true) }) {
-                            allMatches.add(vf)
+                    if (vaultMatches.isNotEmpty() && intent !is AiUserIntent.FileTypeFilter) {
+                        allMatches.addAll(vaultMatches)
+                    } else {
+                        allMatches.addAll(vaultMatches)
+                        for (lf in localMatches) {
+                            if (allMatches.none { it.title.equals(lf.title, ignoreCase = true) }) {
+                                allMatches.add(lf)
+                            }
                         }
                     }
 
@@ -816,6 +825,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                             priority = prio,
                             iconResId = getFormatIcon(rf.format),
                             page = rf.page,
+                            paragraphNum = rf.paragraph_num,
+                            lineStart = rf.line_start,
+                            lineEnd = rf.line_end,
+                            sectionHeading = rf.section_heading,
+                            sheetName = rf.sheet_name,
                             snippet = rf.snippet,
                             source = rf.source ?: "IntelliSpace",
                             uriString = rf.uri_string,

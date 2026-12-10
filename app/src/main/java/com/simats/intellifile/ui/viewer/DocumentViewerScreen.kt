@@ -147,6 +147,7 @@ fun DocumentViewerScreen(
     fileUriString: String = "",
     fileFormat: String = "PDF",
     totalPages: Int = 1,
+    initialPage: Int = 1,
     documentId: Int? = null,
     showSaveConfirmation: Boolean = false,
     onBackClick: () -> Unit = {},
@@ -235,7 +236,7 @@ fun DocumentViewerScreen(
     }
 
     // Navigation and display states
-    var currentPageIndex by remember { mutableIntStateOf(1) }
+    var currentPageIndex by remember(initialPage) { mutableIntStateOf(initialPage.coerceAtLeast(1)) }
     var totalUnitsCount by remember { mutableIntStateOf(totalPages.coerceAtLeast(1)) }
     var zoomPercentage by remember { mutableIntStateOf(100) }
     var docGestureScale by remember { mutableFloatStateOf(1f) }
