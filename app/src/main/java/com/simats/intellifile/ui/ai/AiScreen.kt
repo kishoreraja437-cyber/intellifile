@@ -792,9 +792,9 @@ fun UserMessageBubble(
     ) {
         Box(
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xFF009688))
-                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
             Text(
                 text = text,
