@@ -855,63 +855,65 @@ fun AiMessageBubble(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.Start
     ) {
-        // Light mint AI response card matching reference image
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFFE6F7F5))
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            if (isLoading) {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = "Analyzing",
-                        tint = Color(0xFF00BFA5),
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+        // Light mint AI response card matching reference image (hide when files are retrieved)
+        if (isLoading || files.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFFE6F7F5))
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                if (isLoading) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = if (text.isNotBlank() && !text.startsWith("Searching")) text else "Analyzing document...",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF0F3E46)
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "Analyzing",
+                            tint = Color(0xFF00BFA5),
+                            modifier = Modifier.size(26.dp)
                         )
-                        AiBouncingDotsIndicator(
-                            dotColor = Color(0xFF00BFA5),
-                            dotSize = 8.dp,
-                            spacing = 8.dp
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = if (text.isNotBlank() && !text.startsWith("Searching")) text else "Analyzing document...",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF0F3E46)
+                            )
+                            AiBouncingDotsIndicator(
+                                dotColor = Color(0xFF00BFA5),
+                                dotSize = 8.dp,
+                                spacing = 8.dp
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color(0xFF00BFA5),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = text,
+                            fontSize = 14.sp,
+                            color = Color(0xFF0F3E46),
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 20.sp,
+                            modifier = Modifier.weight(1f)
                         )
                     }
-                }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = Color(0xFF00BFA5),
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = text,
-                        fontSize = 14.sp,
-                        color = Color(0xFF0F3E46),
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 20.sp,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
