@@ -578,19 +578,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
                     val uniqueVaultMatches = vaultMatches.distinctBy { it.id ?: it.title.lowercase() }
                     val allMatches = mutableListOf<AiFileResult>()
-                    if (uniqueVaultMatches.isNotEmpty() && intent !is AiUserIntent.FileTypeFilter) {
-                        allMatches.addAll(uniqueVaultMatches)
-                    } else {
+                    if (intent is AiUserIntent.FileTypeFilter) {
                         allMatches.addAll(uniqueVaultMatches)
                         for (lf in localMatches) {
                             if (allMatches.none { it.title.equals(lf.title, ignoreCase = true) }) {
                                 allMatches.add(lf)
                             }
                         }
+                    } else {
+                        // Content-based retrieval strictly searches IntelliSpace documents only
+                        allMatches.addAll(uniqueVaultMatches)
                     }
 
                     val replyText = if (allMatches.isEmpty()) {
-                        "No matching files found for '$searchKeyword'. Try another filename or keyword."
+                        "No matching content found in your IntelliSpace documents."
                     } else {
                         when (intent) {
                             is AiUserIntent.FileOpen -> {
