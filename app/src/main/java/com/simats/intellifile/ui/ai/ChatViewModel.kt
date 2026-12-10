@@ -605,9 +605,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             else -> {
                                 if (vaultMatches.isNotEmpty() && !backendExplanation.isNullOrBlank() && !backendExplanation!!.contains("could not find information", ignoreCase = true) && !backendExplanation!!.contains("No matching files", ignoreCase = true)) {
-                                    "I found **${allMatches.size} matching file${if (allMatches.size > 1) "s" else ""}** for '**$searchKeyword**':\n\n$backendExplanation"
+                                    val cleanExp = backendExplanation!!.replace("**", "")
+                                    if (cleanExp.startsWith("I found ", ignoreCase = true) || cleanExp.startsWith("Opening ", ignoreCase = true)) {
+                                        cleanExp
+                                    } else {
+                                        "I found ${allMatches.size} matching file${if (allMatches.size > 1) "s" else ""} for '$searchKeyword':\n\n$cleanExp"
+                                    }
                                 } else {
-                                    "I found **${allMatches.size} matching file${if (allMatches.size > 1) "s" else ""}** for '**$searchKeyword**' across Device Files and IntelliSpace:"
+                                    "I found ${allMatches.size} matching file${if (allMatches.size > 1) "s" else ""} for '$searchKeyword' in your IntelliSpace:"
                                 }
                             }
                         }
