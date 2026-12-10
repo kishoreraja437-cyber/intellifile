@@ -1267,62 +1267,162 @@ fun AiFileCard(
         }
     }
 
-    if (file.page != null || (file.lineStart != null && file.lineStart > 0) || !file.sheetName.isNullOrBlank()) {
+    if (file.page != null || !file.snippet.isNullOrBlank() || (file.lineStart != null && file.lineStart > 0) || (file.paragraphNum != null && file.paragraphNum > 0)) {
+        var expandedSnippet by remember { mutableStateOf(false) }
         val isPpt = file.format.uppercase() in listOf("PPT", "PPTX")
         val isSheet = file.format.uppercase() in listOf("XLS", "XLSX", "CSV")
 
         Spacer(modifier = Modifier.height(10.dp))
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val primaryLocLabel = when {
-                isSheet && !file.sheetName.isNullOrBlank() -> "Sheet: ${file.sheetName}"
-                file.page != null && file.page > 0 -> if (isPpt) "Slide ${file.page}" else "Page ${file.page}"
-                else -> "Page 1"
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = primaryLocLabel,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1
-                )
+            Text(
+                text = "Retrieved Source Location",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            // Two-column row: Page/Slide/Sheet + Paragraph
+            if ((file.page != null && file.page > 0) || (isSheet && !file.sheetName.isNullOrBlank()) || (file.paragraphNum != null && file.paragraphNum > 0)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val primaryLocLabel = when {
+                        isSheet && !file.sheetName.isNullOrBlank() -> "Sheet: ${file.sheetName}"
+                        file.page != null && file.page > 0 -> if (isPpt) "Slide ${file.page}" else "Page ${file.page}"
+                        else -> null
+                    }
+                    if (primaryLocLabel != null) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = if (isPpt) "Slide number" else if (isSheet) "Sheet" else "Page number",
+                                fontSize = 10.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = primaryLocLabel,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    if (file.paragraphNum != null && file.paragraphNum > 0) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = "Paragraph",
+                                fontSize = 10.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Paragraph ${file.paragraphNum}",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
 
+            // Full-width Line Number box
             if (file.lineStart != null && file.lineStart > 0) {
                 val lineLabel = if (file.lineEnd != null && file.lineEnd > file.lineStart) {
                     "Lines ${file.lineStart}–${file.lineEnd}"
                 } else {
                     "Line ${file.lineStart}"
                 }
-                Box(
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
+                        text = "Line reference",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
                         text = lineLabel,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+            }
+
+            // Matching Content
+            if (!file.snippet.isNullOrBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Matching Content",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = file.snippet,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = if (expandedSnippet) Int.MAX_VALUE else 3
+                    )
+                    if (file.snippet.length > 140) {
+                        Text(
+                            text = if (expandedSnippet) "Show Less" else "Show More",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { expandedSnippet = !expandedSnippet }
+                        )
+                    }
+                }
+            }
+
+            // Open at Exact Location button
+            val openAtLabel = when {
+                isSheet && !file.sheetName.isNullOrBlank() -> "Open at Sheet ${file.sheetName}"
+                file.page != null && file.page > 0 -> if (isPpt) "Open at Slide ${file.page}" else "Open at Page ${file.page}"
+                else -> "Open at Exact Location"
+            }
+            Button(
+                onClick = onOpenClick,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp)
+            ) {
+                Text(
+                    text = openAtLabel,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
             }
         }
     }
