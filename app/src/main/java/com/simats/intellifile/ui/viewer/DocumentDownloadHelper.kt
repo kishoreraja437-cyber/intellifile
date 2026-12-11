@@ -253,7 +253,7 @@ object DocumentDownloadHelper {
                         }
                     }
                 } else if (fileUriString.startsWith("http", ignoreCase = true)) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    CoroutineScope(Dispatchers.IO). launch {
                         try {
                             val safeName = fileName.ifBlank { "shared_document" }
                             val cacheFile = File(context.cacheDir, "shared_$safeName")
